@@ -36,8 +36,10 @@
   overflow-wrap: anywhere;
 }
 
+/* The column has no smallest width, so a wide text field does not widen the content. */
 .add-modal-body {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   align-content: start;
   gap: var(--space-16);
   padding: var(--space-24);

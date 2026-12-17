@@ -1,5 +1,7 @@
 * {
   box-sizing: border-box;
+  /* Without this, Chromium on Linux rounds the width of each letter, and the text becomes wider than its field. */
+  text-rendering: geometricPrecision;
 }
 
 /*
