@@ -1,0 +1,12 @@
+.range-control {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8);
+}
+
+.range-control > span {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-14);
+  white-space: nowrap;
+}

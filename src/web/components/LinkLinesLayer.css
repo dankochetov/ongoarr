@@ -1,0 +1,89 @@
+.link-lines-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* The look of the state 'Linked, not selected'. Every other state has a color of its own. */
+.link-line {
+  --line-color: var(--color-border-strong);
+  --line-width: 1.5;
+  --marker-fill: var(--color-surface);
+  transition: opacity var(--duration-fast) var(--curve-enter);
+}
+
+.link-line path {
+  fill: none;
+  stroke: var(--line-color);
+  stroke-width: var(--line-width);
+  stroke-linecap: round;
+}
+
+.link-line circle {
+  fill: var(--marker-fill);
+  stroke: var(--line-color);
+  stroke-width: 2;
+}
+
+.link-line[data-state='downloads'] {
+  --line-color: var(--color-accent-ink);
+  --line-width: 2.5;
+  --marker-fill: var(--color-accent);
+}
+
+.link-line[data-state='inSonarr'] {
+  --line-color: var(--color-upcoming-line);
+}
+
+.link-line[data-state='inSonarr'] path {
+  stroke-dasharray: 4 4;
+}
+
+.link-line[data-state='conflict'] {
+  --line-color: var(--color-missing);
+  --line-width: 2.5;
+  --marker-fill: var(--color-missing-tint);
+}
+
+.link-line[data-state='notAired'] {
+  --line-color: var(--color-warning);
+  --line-width: 2;
+  --marker-fill: var(--color-warning-tint);
+}
+
+.link-line[data-state='notAired'] path {
+  stroke-dasharray: 6 3;
+}
+
+.link-line[data-cut] path {
+  opacity: 0.35;
+}
+
+.link-lines-layer[data-dimmed] .link-line:not([data-highlighted]) {
+  opacity: 0.16;
+}
+
+.link-line[data-highlighted] {
+  --line-width: 3;
+}
+
+.link-line[data-highlighted] path {
+  opacity: 1;
+}
+
+/* A line that a drag plans is dotted. A drop that is not possible has a red one. */
+.preview-line path {
+  fill: none;
+  stroke: var(--color-accent-ink);
+  stroke-dasharray: 2 5;
+  stroke-linecap: round;
+  stroke-width: 3;
+}
+
+.preview-line[data-refused] path {
+  stroke: var(--color-missing);
+}

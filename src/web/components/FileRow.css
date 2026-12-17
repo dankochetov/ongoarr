@@ -1,0 +1,120 @@
+/*
+ * The row leaves the space of the collapse button free, so that its check box stands under the check box of a
+ * folder row. Each part has a fixed cell, so a row without a check box keeps its name in the column of the names.
+ */
+.file-row {
+  grid-template-columns: 32px minmax(0, 1fr) auto auto;
+  row-gap: var(--space-4);
+  padding-left: calc(var(--space-8) + var(--tree-toggle-space) + var(--depth) * var(--tree-indent));
+}
+
+.file-row > .checkbox {
+  grid-area: 1 / 1;
+}
+
+.file-row > .tree-row-main {
+  grid-area: 1 / 2;
+}
+
+.file-row > .episode-code-input {
+  grid-area: 1 / 3;
+}
+
+.file-row > .episode-picker-button,
+.file-row > .link-port {
+  grid-area: 1 / 4;
+}
+
+/* The error of the code field stands under the file name and can use the width of the row. */
+.file-row > .episode-code-error {
+  grid-area: 2 / 2 / auto / -1;
+}
+
+.file-row[data-selected] {
+  background: color-mix(in oklab, var(--color-accent) 7%, transparent);
+}
+
+.file-row[data-state='conflict'] {
+  background: color-mix(in oklab, var(--color-missing) 10%, transparent);
+}
+
+/* During a drag only the drop target shows a highlight, so no row shows its hover look inside the dragging view. */
+@media (hover: hover) {
+  .file-row:hover:not([data-dragging] *) {
+    background: var(--color-surface-raised);
+  }
+}
+
+/* The hint of the name holds the full path. */
+.file-row-name {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: var(--font-size-14);
+  font-weight: 500;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.file-row:not([data-kind='video']) .file-row-name {
+  color: var(--color-text-muted);
+  font-weight: 400;
+}
+
+.file-row-conflict {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-8);
+  color: var(--color-missing);
+  font-size: var(--font-size-12);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 768px) and (max-width: 1023px) {
+  /* The file column of the lines view is narrow at these widths, so the code field stands under the file name. */
+  .file-row:has(> .link-port) {
+    grid-template-columns: 32px minmax(0, 1fr) auto;
+  }
+
+  .file-row:has(> .link-port) > .episode-code-input {
+    grid-area: 3 / 2;
+    justify-self: start;
+  }
+
+  /* The port spans the rows of the grid, so that the lines start at the middle of the row. */
+  .file-row > .link-port {
+    grid-area: 1 / 3 / 4 / auto;
+  }
+
+  .file-row:has(> .link-port) > .episode-code-error {
+    grid-area: 2 / 2;
+  }
+}
+
+@media (max-width: 767px) {
+  /* The code field and the button of the episode picker stand under the file name, which needs the width. */
+  .file-row {
+    grid-template-columns: 32px auto minmax(0, 1fr);
+  }
+
+  .file-row > .tree-row-main {
+    grid-area: 1 / 2 / auto / -1;
+  }
+
+  .file-row > .episode-code-input {
+    grid-area: 3 / 2;
+  }
+
+  .file-row > .episode-picker-button {
+    grid-area: 3 / 3;
+    justify-self: start;
+  }
+
+  /* On a narrow screen the reason stands on a line of its own under the file name. */
+  .file-row .unmapped-reason {
+    flex-basis: 100%;
+  }
+}

@@ -1,0 +1,41 @@
+.series-picker {
+  display: grid;
+  gap: var(--space-16);
+}
+
+.series-picker > p {
+  color: var(--color-text-muted);
+}
+
+.series-picker-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: var(--space-16);
+}
+
+.series-picker-button {
+  display: grid;
+  align-content: start;
+  gap: var(--space-8);
+  padding: var(--space-8);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: var(--font-size-14);
+  font-weight: 500;
+  line-height: 1.35;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  transition:
+    border-color var(--duration-fast) var(--curve-enter),
+    transform var(--duration-fast) var(--curve-enter);
+}
+
+@media (hover: hover) {
+  .series-picker-button:hover {
+    border-color: var(--color-accent-ink);
+    transform: translateY(-2px);
+  }
+}

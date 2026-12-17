@@ -1,0 +1,5 @@
+.episode-picker-button {
+  padding: 0 var(--space-12);
+  font-family: var(--font-monospace);
+  font-size: var(--font-size-12);
+}

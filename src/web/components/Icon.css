@@ -1,0 +1,38 @@
+.icon {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* The stroke width is given in the units of the view box of 24. Each size below 40 px draws a line of 1.5 px. */
+.icon[data-size='small'] {
+  width: 16px;
+  height: 16px;
+  stroke-width: 2.25;
+}
+
+.icon[data-size='extraSmall'] {
+  width: 12px;
+  height: 12px;
+  stroke-width: 3;
+}
+
+.icon[data-size='large'] {
+  width: 40px;
+  height: 40px;
+}
+
+.icon[data-spinning] {
+  animation: icon-spin 0.9s linear infinite;
+}
+
+@keyframes icon-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

@@ -1,0 +1,65 @@
+/* The head stays in place, and the seasons scroll under it. */
+.episodes-column {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  min-width: 0;
+  min-height: 0;
+}
+
+.episodes-column-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  min-height: 44px;
+  padding: 0 var(--space-16);
+  border-bottom: 1px solid var(--color-border);
+  font-size: var(--font-size-14);
+  font-weight: 600;
+}
+
+.episodes-column-series {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-12);
+  font-weight: 400;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/*
+ * A row that gets the focus scrolls into view under the sticky season header, which is 48 px high.
+ * The scroll padding keeps the row and its focus ring below that header.
+ */
+.episodes-column-list {
+  padding: 0 var(--space-8) var(--space-24);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scroll-padding-top: 52px;
+}
+
+/* While a row of the file tree is armed, a press on a row of the column links. The cursor and the hover say so. */
+.episodes-column-list[data-armed] .column-row {
+  cursor: copy;
+}
+
+@media (hover: hover) {
+  .episodes-column-list[data-armed] .column-row:hover:not(:disabled, [data-dragging] *) {
+    background: color-mix(in oklab, var(--color-accent) 16%, var(--color-surface));
+  }
+}
+
+.episodes-column-season {
+  display: grid;
+  gap: 2px;
+  padding-bottom: var(--space-8);
+}
+
+/*
+ * The season header is drawn above the rows, so it would cover a focus ring that reaches under it. The first
+ * row stands 4 px below the header, which is the room that its focus ring needs.
+ */
+.season-header-place + .episode-row {
+  margin-top: 2px;
+}

@@ -1,0 +1,32 @@
+/* Each selector starts with .dialog, so that it wins over the rules of the Dialog in every order of the style files. */
+.dialog.discard-mapping-confirm {
+  width: min(420px, 100% - 2 * var(--space-16));
+  max-width: none;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sheet);
+}
+
+.discard-mapping-confirm-parts {
+  display: grid;
+  gap: var(--space-8);
+  padding: var(--space-24);
+}
+
+.discard-mapping-confirm h2 {
+  font-size: var(--font-size-20);
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.discard-mapping-confirm p {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-14);
+}
+
+.discard-mapping-confirm-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-8);
+  margin-top: var(--space-16);
+}

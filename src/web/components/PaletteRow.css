@@ -1,0 +1,84 @@
+.palette-group-heading {
+  padding: var(--space-12) var(--space-12) var(--space-4);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-12);
+  font-weight: 500;
+}
+
+.palette-row {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-12);
+  min-height: 52px;
+  padding: var(--space-8) var(--space-12);
+  border-radius: var(--radius-control);
+  cursor: pointer;
+}
+
+/* The first row of a group scrolls into view together with its heading and the padding of the list. */
+.palette-group-heading + .palette-row {
+  scroll-margin-top: 48px;
+}
+
+.palette-row-tile {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-control);
+  background: var(--color-surface-raised);
+}
+
+.palette-row-texts {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+
+.palette-row-label {
+  overflow: hidden;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The end of the second line can hold a note or a hint for the owner, so the line wraps and is never cut. */
+.palette-row-sub {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-12);
+  overflow-wrap: anywhere;
+}
+
+.palette-row-arrow {
+  display: flex;
+  color: var(--color-text-muted);
+  visibility: hidden;
+}
+
+.palette-row[aria-selected='true'] {
+  background: var(--color-surface-raised);
+}
+
+.palette-row[aria-selected='true'] .palette-row-tile {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+.palette-row[aria-selected='true'] .palette-row-arrow {
+  visibility: visible;
+}
+
+.palette-row[aria-disabled='true'] {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+/* Forced colors remove the raised fill, so the selected row gets the colors of a selection. */
+@media (forced-colors: active) {
+  .palette-row[aria-selected='true'],
+  .palette-row[aria-selected='true'] .palette-row-texts * {
+    background: Highlight;
+    color: HighlightText;
+  }
+}

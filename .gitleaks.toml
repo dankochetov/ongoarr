@@ -1,0 +1,13 @@
+title = "Ongoarr"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "The invented keys of the tests"
+regexes = [
+  '''3f9a1c0de5b84c7a9d2e6f1b0a4c8e77''',
+  '''k9x2m4q8w1z7r5t3v6y0b8n4c2j1h5g3''',
+  '''r7d1a2c3e4f5a6b7c8d9e0f1a2b3c4d5''',
+  '''j3k5m7q9s1u3w5y7a9c1e3g5i7k9m1o3''',
+]

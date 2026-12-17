@@ -1,0 +1,111 @@
+.setup-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-8) var(--space-16);
+  align-items: center;
+}
+
+.setup-titles {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.setup-step-label {
+  margin: 0;
+}
+
+/* The head has less space at its right end than the body, because the close button has its own. */
+.setup-progress {
+  grid-column: 1 / -1;
+  margin-right: var(--space-8);
+}
+
+@media (max-width: 767px) {
+  .setup-progress {
+    margin-right: 0;
+  }
+}
+
+.setup-step-head {
+  display: grid;
+  gap: var(--space-8);
+}
+
+.setup-step-title {
+  justify-self: start;
+  margin: 0;
+  font-size: var(--font-size-16);
+  font-weight: 600;
+}
+
+.setup-pick {
+  justify-self: start;
+  margin: 0;
+  color: var(--color-text);
+  font-size: var(--font-size-14);
+  font-weight: 600;
+}
+
+.setup-parts {
+  margin: 0;
+  padding: 0 var(--space-16);
+  list-style: none;
+}
+
+.setup-part {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4) var(--space-12);
+  min-height: 48px;
+  padding: var(--space-8) 0;
+  font-size: var(--font-size-14);
+}
+
+.setup-part + .setup-part {
+  border-top: 1px solid var(--color-border);
+}
+
+.setup-part-name {
+  flex: 1 1 140px;
+  font-weight: 600;
+}
+
+.setup-part-status {
+  color: var(--color-text-muted);
+}
+
+.setup-part[data-status='set'] .setup-part-status {
+  color: var(--color-have);
+}
+
+.setup-part[data-status='failed'] .setup-part-status {
+  color: var(--color-missing);
+}
+
+.setup-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8);
+}
+
+.setup-actions-gap {
+  flex: 1 1 0;
+}
+
+/* Three buttons do not fit in one row of a phone. The main button gets the first row. */
+@media (max-width: 479px) {
+  .setup-actions-gap {
+    display: none;
+  }
+
+  .setup-actions > .button {
+    flex: 1 1 0;
+  }
+
+  .setup-actions > .button[data-variant='primary'] {
+    order: -1;
+    flex-basis: 100%;
+  }
+}

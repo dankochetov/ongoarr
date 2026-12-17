@@ -1,0 +1,87 @@
+/* The field has a fixed width, so that the fields of all rows form one column. */
+.episode-code-input {
+  --field-width: 112px;
+  --field-padding: var(--space-8);
+  /* The share of 16 px that gives the text size. The text is 12 px here. */
+  --text-scale: 0.75;
+  width: var(--field-width);
+  min-height: 36px;
+  padding: 0 var(--field-padding);
+  border: 1px solid var(--color-field-border);
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+  font-family: var(--font-monospace);
+  font-size: calc(var(--font-size-16) * var(--text-scale));
+  text-transform: uppercase;
+}
+
+.episode-code-input::placeholder {
+  color: var(--color-text-muted);
+  text-transform: none;
+}
+
+/* The arrow of the suggestion list would take a part of the narrow field from the code. */
+.episode-code-input::-webkit-calendar-picker-indicator {
+  display: none !important;
+}
+
+.episode-code-input[aria-invalid='true'] {
+  border-color: var(--color-missing);
+  box-shadow: 0 0 0 1px var(--color-missing);
+}
+
+.episode-code-input:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+/* The region stays in the tree for assistive technology. Without an error it takes no place in the row. */
+.episode-code-error:empty {
+  position: absolute;
+}
+
+.episode-code-error {
+  color: var(--color-missing);
+  font-size: var(--font-size-12);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 1023px) {
+  /* A code across a season end, such as S01E12-S02E01, has 13 characters. This padding and this text size fit them. */
+  .episode-code-input {
+    --field-width: 96px;
+    --field-padding: var(--space-4);
+    /* The text is 11 px here. */
+    --text-scale: 0.6875;
+  }
+}
+
+/*
+ * iOS Safari zooms the page when a field with text below 16 px gets the focus. So the field draws its text at 16 px
+ * and is scaled down to the size of its column, which is too narrow for 13 characters at 16 px. Each length is
+ * divided by the scale, and the negative margins give the scaled field the place of the field without the scale.
+ */
+@media (max-width: 767px), (pointer: coarse) {
+  .episode-code-input {
+    width: calc(var(--field-width) / var(--text-scale));
+    min-height: calc(36px / var(--text-scale));
+    margin: 0 calc(var(--field-width) - var(--field-width) / var(--text-scale)) calc(36px - 36px / var(--text-scale)) 0;
+    padding: 0 calc(var(--field-padding) / var(--text-scale));
+    border-width: calc(1px / var(--text-scale));
+    border-radius: calc(var(--radius-control) / var(--text-scale));
+    font-size: var(--font-size-16);
+    transform: scale(var(--text-scale));
+    transform-origin: 0 0;
+  }
+
+  .episode-code-input[aria-invalid='true'] {
+    box-shadow: 0 0 0 calc(1px / var(--text-scale)) var(--color-missing);
+  }
+
+  .episode-code-input:focus-visible {
+    outline-width: calc(2px / var(--text-scale));
+    outline-offset: calc(2px / var(--text-scale));
+    border-radius: calc(var(--radius-control) / var(--text-scale));
+  }
+}

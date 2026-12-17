@@ -1,0 +1,113 @@
+.release-result-card {
+  display: grid;
+  gap: var(--space-12);
+  padding: var(--space-16);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  animation: release-result-card-enter var(--duration-slow) var(--curve-enter) both;
+  /* A card is invisible during its delay, so the delay stops growing after ten steps. */
+  animation-delay: calc(min(var(--index), 10) * var(--stagger-step));
+}
+
+.release-result-card[data-recommended] {
+  border-color: var(--color-have);
+  box-shadow: inset 0 0 0 1px var(--color-have);
+}
+
+@keyframes release-result-card-enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+/* The rule for reduced motion shortens every animation, and a delay would still hide the card for its time. */
+@media (prefers-reduced-motion: reduce) {
+  .release-result-card {
+    animation-delay: 0s;
+  }
+}
+
+.release-result-card-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-12);
+}
+
+.release-result-card-provider {
+  font-size: var(--font-size-14);
+  font-weight: 600;
+}
+
+.release-result-card-values {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}
+
+.release-result-card-rule {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8);
+  font-size: var(--font-size-14);
+}
+
+.release-result-card-title {
+  font-family: var(--font-monospace);
+  font-size: var(--font-size-12);
+  line-height: 1.6;
+}
+
+.release-result-card-title > * {
+  display: -webkit-box;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+/* One line of the title is lower than 24 px, which is the smallest target size of the page. */
+.release-result-card-title > a {
+  min-height: 24px;
+  text-underline-offset: 3px;
+}
+
+@media (hover: hover) {
+  .release-result-card-title > a:hover {
+    color: var(--color-accent-ink);
+  }
+}
+
+.release-result-card-cover {
+  display: grid;
+  gap: var(--space-8);
+}
+
+.release-result-card-cover > p {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-12);
+  font-size: var(--font-size-14);
+}
+
+.release-result-card-cover > p > :last-child {
+  color: var(--color-text-muted);
+  font-family: var(--font-monospace);
+}
+
+.release-result-card-codes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}
+
+.release-result-card-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-12);
+}

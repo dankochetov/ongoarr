@@ -1,0 +1,151 @@
+.settings-group-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-8);
+  margin-bottom: var(--space-8);
+}
+
+.settings-group-title {
+  margin: 0;
+  font-size: var(--font-size-16);
+  font-weight: 600;
+}
+
+.settings-test {
+  margin: 0 0 var(--space-8);
+  font-size: var(--font-size-12);
+  overflow-wrap: anywhere;
+}
+
+.settings-test:empty {
+  margin: 0;
+}
+
+.settings-test[data-outcome='passed'] {
+  color: var(--color-have);
+}
+
+.settings-test[data-outcome='failed'] {
+  color: var(--color-missing);
+}
+
+.settings-test[data-outcome='running'],
+.settings-test[data-outcome='off'] {
+  color: var(--color-text-muted);
+}
+
+.settings-list {
+  display: grid;
+  gap: var(--space-12);
+  margin: 0;
+  padding: var(--space-16);
+}
+
+/* The control column starts at one edge in every row. Its first line is 40 px high, and the label is centered on it. */
+.settings-row {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-16);
+}
+
+.settings-row dt {
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-14);
+}
+
+.settings-row dd {
+  min-width: 0;
+  margin: 0;
+  color: var(--color-text);
+  font-size: var(--font-size-14);
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 767px) {
+  .settings-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-4);
+  }
+
+  .settings-row dt {
+    min-height: 0;
+  }
+}
+
+.settings-line {
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+  margin: 0;
+}
+
+.settings-row .text-field,
+.settings-row select {
+  width: 100%;
+}
+
+.settings-row .switch {
+  margin: 0;
+}
+
+.settings-error {
+  margin: var(--space-4) 0 0;
+  color: var(--color-missing);
+  font-size: var(--font-size-12);
+  overflow-wrap: anywhere;
+}
+
+.settings-last-error {
+  margin-top: var(--space-8);
+}
+
+.settings-providers {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-16);
+  min-height: 40px;
+}
+
+.settings-provider {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-8);
+  min-height: 40px;
+  cursor: pointer;
+}
+
+.settings-provider input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--color-have);
+}
+
+.settings-provider:has(input:disabled),
+.settings-provider input:disabled {
+  cursor: not-allowed;
+}
+
+.settings-hint {
+  margin: var(--space-4) 0 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-12);
+}
+
+/* The group head leaves the gap above the hint. */
+.settings-hint.settings-group-hint {
+  margin: 0 0 var(--space-8);
+}
+
+/* A line of 40 px holds a control that is lower, so the line already leaves a space above the hint. */
+.settings-line + .settings-hint,
+.settings-providers + .settings-hint {
+  margin-top: 0;
+}

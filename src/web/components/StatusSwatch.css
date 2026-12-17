@@ -1,0 +1,12 @@
+.status-swatch {
+  display: block;
+  flex: none;
+  width: 14px;
+  height: 16px;
+  border-radius: var(--radius-extra-small);
+}
+
+.status-swatch[data-size='mapper'] {
+  width: 12px;
+  height: 14px;
+}

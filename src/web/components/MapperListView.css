@@ -1,0 +1,22 @@
+/*
+ * From 768 px of width the view fills its place, so that the file tree scrolls by itself.
+ * Below that, the view is as high as its rows.
+ */
+.mapper-list-view {
+  position: relative;
+  display: grid;
+  height: 100%;
+  min-height: 0;
+}
+
+/* The bar lies over the top edge of the view, so that no row moves when a load starts or ends. */
+.mapper-list-view > .progress-bar {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 1;
+  border-radius: 0;
+}
+
+.mapper-list-view[data-loading] .file-tree-rows {
+  opacity: 0.6;
+}

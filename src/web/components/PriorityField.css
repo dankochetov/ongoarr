@@ -1,0 +1,50 @@
+.priority-field {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.priority-field-control {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+}
+
+.priority-field label {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-12);
+}
+
+.priority-field input {
+  width: 64px;
+  min-height: 36px;
+  padding: 0 var(--space-8);
+  border: 1px solid var(--color-field-border);
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-family: var(--font-monospace);
+  font-size: var(--font-size-14);
+}
+
+.priority-field input[aria-invalid='true'] {
+  border-color: var(--color-missing);
+}
+
+.priority-field input[aria-busy='true'] {
+  opacity: 0.6;
+}
+
+.priority-field-error {
+  color: var(--color-missing);
+  font-size: var(--font-size-12);
+  overflow-wrap: anywhere;
+}
+
+/* iOS Safari zooms the page when a field with text below 16 px gets the focus. */
+@media (max-width: 767px), (pointer: coarse) {
+  .priority-field input {
+    min-height: 40px;
+    font-size: var(--font-size-16);
+  }
+}

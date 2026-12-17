@@ -1,0 +1,105 @@
+/* The one set of status looks. Each status differs from the others by its pattern and by its color. */
+.status-look[data-status='have'] {
+  background: var(--color-have);
+  color: var(--color-on-have);
+}
+
+.status-look[data-status='missing'] {
+  background: var(--color-missing-tint);
+  color: var(--color-missing);
+  box-shadow: inset 0 0 0 2px var(--color-missing);
+}
+
+.status-look[data-status='downloading'] {
+  color: var(--color-text);
+  box-shadow: inset 0 0 0 2px var(--color-downloading);
+  background:
+    repeating-linear-gradient(
+      -45deg,
+      color-mix(in oklab, var(--color-downloading) 32%, transparent) 0 4px,
+      transparent 4px 8px
+    ),
+    var(--color-downloading-tint);
+  background-size:
+    11.31px 11.31px,
+    auto;
+  animation: status-stripes 0.8s linear infinite;
+}
+
+.status-look[data-status='upcoming'] {
+  background: transparent;
+  color: var(--color-text-muted);
+}
+
+/* The dashed line is an outline, so it steps back when the element shows the focus ring. */
+.status-look[data-status='upcoming']:not(:focus-visible) {
+  outline: 1px dashed var(--color-upcoming-line);
+  outline-offset: -1px;
+}
+
+.status-look[data-status='unmonitored'] {
+  color: var(--color-text-muted);
+  background:
+    repeating-linear-gradient(45deg, var(--color-hatch) 0 2px, transparent 2px 6px), var(--color-surface-raised);
+}
+
+/* One stripe pattern is 11.31 px wide, so the move of one pattern gives a loop without a jump. */
+@keyframes status-stripes {
+  to {
+    background-position:
+      11.31px 0,
+      0 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .status-look[data-status='downloading'] {
+    animation: none;
+  }
+}
+
+/*
+ * Forced colors remove the fills, the rings and the stripes, and every status would look the same. So each status
+ * draws a pattern of its own with the colors of the system.
+ */
+@media (forced-colors: active) {
+  .status-look {
+    forced-color-adjust: none;
+  }
+
+  .status-look:focus-visible {
+    outline-color: Highlight;
+  }
+
+  .status-look[data-status='have'] {
+    background: CanvasText;
+    color: Canvas;
+  }
+
+  .status-look[data-status='missing'] {
+    background: Canvas;
+    color: CanvasText;
+    box-shadow: inset 0 0 0 2px CanvasText;
+  }
+
+  .status-look[data-status='downloading'] {
+    color: CanvasText;
+    box-shadow: inset 0 0 0 2px Highlight;
+    background-color: Canvas;
+    background-image: repeating-linear-gradient(-45deg, Highlight 0 2px, transparent 2px 8px);
+  }
+
+  .status-look[data-status='upcoming'] {
+    background: Canvas;
+    color: CanvasText;
+  }
+
+  .status-look[data-status='upcoming']:not(:focus-visible) {
+    outline-color: CanvasText;
+  }
+
+  .status-look[data-status='unmonitored'] {
+    color: CanvasText;
+    background: repeating-linear-gradient(45deg, GrayText 0 2px, Canvas 2px 6px);
+  }
+}

@@ -1,0 +1,67 @@
+/* The button is the target of the pointer, and it is larger than the dot. */
+.link-port {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  cursor: default;
+}
+
+.link-port::before {
+  content: '';
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--color-border-strong);
+  border-radius: 50%;
+  background: var(--color-surface);
+  transition:
+    scale var(--duration-fast) var(--curve-enter),
+    box-shadow var(--duration-fast) var(--curve-enter);
+}
+
+.link-port[data-linked]::before {
+  border-color: var(--color-text);
+}
+
+.link-port[data-linked][data-row-state='downloads']::before {
+  border-color: var(--color-accent-ink);
+  background: var(--color-accent);
+}
+
+.link-port[data-linked][data-row-state='conflict']::before {
+  border-color: var(--color-missing);
+  background: var(--color-missing-tint);
+}
+
+.link-port[data-variant='folder']::before {
+  width: 14px;
+  height: 14px;
+  border-color: var(--color-text);
+  border-radius: var(--radius-extra-small);
+}
+
+.link-port:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+@media (hover: hover) {
+  .link-port:hover:not(:disabled)::before {
+    scale: 1.25;
+  }
+
+  .link-port[aria-pressed='true']:hover::before {
+    scale: 1.3;
+  }
+}
+
+/* The armed dot has a halo. It is larger than a dot under the pointer, also while the pointer rests on it. */
+.link-port[aria-pressed='true']::before {
+  box-shadow: 0 0 0 4px color-mix(in oklab, var(--color-accent) 40%, transparent);
+  scale: 1.3;
+}

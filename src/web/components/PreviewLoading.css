@@ -1,0 +1,26 @@
+.preview-loading {
+  display: grid;
+  gap: var(--space-16);
+}
+
+.preview-loading-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) 168px minmax(0, 0.85fr);
+  gap: var(--space-16);
+}
+
+@media (max-width: 1023px) {
+  .preview-loading-columns {
+    grid-template-columns: minmax(0, 1fr) 96px minmax(0, 0.9fr);
+  }
+}
+
+@media (max-width: 767px) {
+  .preview-loading-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .preview-loading-columns > :not(:first-child) {
+    display: none;
+  }
+}

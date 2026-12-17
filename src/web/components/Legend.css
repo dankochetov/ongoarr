@@ -1,0 +1,17 @@
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8) var(--space-16);
+  margin: 0;
+  padding: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-12);
+  list-style: none;
+}
+
+.legend li,
+.legend li > span:first-child {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+}

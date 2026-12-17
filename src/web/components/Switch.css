@@ -1,0 +1,68 @@
+.switch-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-12);
+}
+
+/* The input draws the track and the thumb itself, so the focus ring of the page sits on the control. */
+.switch {
+  appearance: none;
+  flex: none;
+  width: 44px;
+  height: 26px;
+  margin: 1px 0 0;
+  border-radius: 13px;
+  /* The thumb is a circle of 20 px inside a square image of 26 px, which moves 18 px to the right. */
+  background: radial-gradient(circle closest-side, var(--color-surface) 0 76%, transparent 78%) no-repeat 0 0 / 26px 26px
+    var(--color-border-strong);
+  cursor: pointer;
+  transition:
+    background-color var(--duration-medium) var(--curve-enter),
+    background-position var(--duration-medium) var(--curve-enter);
+}
+
+.switch:checked {
+  background-color: var(--color-have);
+  background-position: 18px 0;
+}
+
+.switch:focus-visible {
+  border-radius: 13px;
+}
+
+.switch:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.switch-text {
+  display: grid;
+  gap: 2px;
+}
+
+.switch-text label {
+  font-size: var(--font-size-14);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+/* Forced colors remove the colors of the track and the thumb, so the switch draws both in system colors. */
+@media (forced-colors: active) {
+  .switch {
+    forced-color-adjust: none;
+    background-color: Canvas;
+    background-image: radial-gradient(circle closest-side, CanvasText 0 76%, transparent 78%);
+    box-shadow: inset 0 0 0 1px CanvasText;
+  }
+
+  .switch:checked {
+    background-color: Highlight;
+    background-image: radial-gradient(circle closest-side, HighlightText 0 76%, transparent 78%);
+    box-shadow: none;
+  }
+
+  .switch:focus-visible {
+    outline-color: Highlight;
+  }
+}

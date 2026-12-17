@@ -1,0 +1,1 @@
+ALTER TABLE `followed_series` ADD `was_stalled` integer;

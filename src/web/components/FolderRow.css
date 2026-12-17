@@ -1,0 +1,42 @@
+.folder-row {
+  grid-template-columns: 24px 32px minmax(0, 1fr);
+  padding-left: calc(var(--space-8) + var(--depth) * var(--tree-indent));
+}
+
+/* In the lines view the row keeps a place for the port at its end, under the ports of the file rows. */
+.folder-row:has(> [data-line-port]) {
+  grid-template-columns: 24px 32px minmax(0, 1fr) 32px;
+}
+
+.folder-row-toggle {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-small);
+  background: none;
+  color: var(--color-text);
+}
+
+.folder-row-toggle:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.folder-row-toggle .icon {
+  transition: rotate var(--duration-fast) var(--curve-enter);
+}
+
+.folder-row-toggle[aria-expanded='false'] .icon {
+  rotate: -90deg;
+}
+
+.folder-row-name {
+  font-family: var(--font-monospace);
+  font-size: var(--font-size-12);
+  font-weight: 500;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}

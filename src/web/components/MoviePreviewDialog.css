@@ -1,0 +1,48 @@
+.movie-preview-files {
+  display: grid;
+  gap: var(--space-8);
+}
+
+.movie-preview-file {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  min-height: 40px;
+  padding: var(--space-8) var(--space-12);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+}
+
+/* A file that is not a video belongs to a video or to the whole selection, so it stands one step in. */
+.movie-preview-file:not([data-kind='video']) {
+  margin-inline-start: var(--space-24);
+}
+
+.movie-preview-video,
+.movie-preview-other {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-8);
+  min-width: 0;
+}
+
+.movie-preview-other {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0;
+}
+
+.movie-preview-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.movie-preview-size {
+  flex: none;
+}
+
+.movie-preview-total {
+  margin-inline-end: auto;
+  align-self: center;
+}

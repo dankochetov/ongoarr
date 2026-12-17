@@ -1,0 +1,86 @@
+/* Each selector starts with .dialog, so that it wins over the rules of the Dialog in every order of the style files. */
+.dialog.settings-modal {
+  width: min(720px, 100% - 2 * var(--space-16));
+  max-width: none;
+  max-height: min(800px, 100dvh - 2 * var(--space-32));
+  margin: auto;
+  overflow: hidden;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sheet);
+}
+
+/* The column has no smallest width, so a long text does not widen the modal. */
+.dialog.settings-modal[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.settings-modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-16);
+  padding: var(--space-16) var(--space-16) var(--space-16) var(--space-24);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.settings-modal-head h2 {
+  font-size: var(--font-size-20);
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.settings-modal-body {
+  display: grid;
+  align-content: start;
+  gap: var(--space-24);
+  padding: var(--space-24);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.settings-modal-intro {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-14);
+}
+
+.settings-modal-version {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-14);
+}
+
+.settings-modal-foot {
+  display: grid;
+  gap: var(--space-12);
+  padding: var(--space-16) var(--space-24);
+  border-top: 1px solid var(--color-border);
+}
+
+.settings-modal-foot > .settings-error {
+  margin: 0;
+}
+
+.settings-modal-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-8);
+}
+
+.settings-modal-saved {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-14);
+}
+
+@media (max-width: 767px) {
+  .settings-modal-head,
+  .settings-modal-body,
+  .settings-modal-foot {
+    padding-inline: var(--space-16);
+  }
+}

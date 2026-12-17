@@ -1,0 +1,114 @@
+:root {
+  --font-interface: 'Onest', system-ui, -apple-system, 'Segoe UI', 'Helvetica Neue', sans-serif;
+  --font-display: 'Unbounded', 'Onest', system-ui, sans-serif;
+  --font-monospace: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --font-size-11: 11px;
+  --font-size-12: 12px;
+  --font-size-14: 14px;
+  --font-size-16: 16px;
+  --font-size-20: 20px;
+  --font-size-24: 24px;
+
+  --space-4: 4px;
+  --space-8: 8px;
+  --space-12: 12px;
+  --space-16: 16px;
+  --space-24: 24px;
+  --space-32: 32px;
+  --space-48: 48px;
+  --space-64: 64px;
+
+  --radius-extra-small: 3px;
+  --radius-small: 4px;
+  --radius-control: 6px;
+  --radius-card: 10px;
+  --radius-sheet: 14px;
+
+  --page-width-max: 1280px;
+  --cell-width: 28px;
+  --cell-height: 32px;
+  --timeline-label-width: 184px;
+
+  --duration-fast: 150ms;
+  --duration-medium: 220ms;
+  --duration-slow: 360ms;
+  --curve-enter: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --curve-leave: cubic-bezier(0.4, 0, 1, 1);
+  --stagger-step: 40ms;
+
+  /* The one stacking order of the page. The toasts, the tooltip and the drop overlay are above the modal layers. */
+  --layer-menu: 10;
+  --layer-top-bar: 20;
+  --layer-modal: 30;
+  --layer-toasts: 40;
+  --layer-tooltip: 50;
+  --layer-drop-overlay: 60;
+
+  /* The colors of the dark theme are the default values, so a missing or unknown theme leaves no color undefined. */
+  color-scheme: dark;
+  --color-background: #0b0d10;
+  --color-surface: #13161b;
+  --color-surface-raised: #1b1f25;
+  --color-surface-sunken: #0f1115;
+  --color-text: #eceef1;
+  --color-text-muted: #9ba2ac;
+  --color-border: #252a32;
+  --color-border-strong: #3a414b;
+  /* The edge of a field has a contrast of at least 3:1 against the surface and the background. */
+  --color-field-border: #656d79;
+  --color-accent: #c6f432;
+  /* The arrow of a select has the muted text color of its theme. */
+  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%239ba2ac' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 4.5l4 4 4-4'/%3E%3C/svg%3E");
+  --color-on-accent: #0b0d10;
+  --color-accent-ink: #c6f432;
+  --color-have: #3ddc97;
+  --color-on-have: #04170e;
+  --color-missing: #ff7466;
+  --color-missing-tint: #34171a;
+  --color-downloading: #6cb2ff;
+  --color-downloading-tint: #14253b;
+  --color-warning: #ffb547;
+  --color-warning-tint: #2e2312;
+  --color-upcoming-line: #535b67;
+  --color-hatch: #3a414b;
+  /* The good and the bad tone of an icon on the inverse surface of a toast. */
+  --color-on-inverse-good: #0c7f50;
+  --color-on-inverse-bad: #c8321f;
+  /* The accent on the inverse surface of a toast. */
+  --color-on-inverse-accent: #3d6900;
+  --color-backdrop: rgb(0 0 0 / 0.6);
+  --shadow: 0 24px 64px rgb(0 0 0 / 0.55), 0 2px 8px rgb(0 0 0 / 0.4);
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+  --color-background: #f3f4f6;
+  --color-surface: #ffffff;
+  --color-surface-raised: #eceef2;
+  --color-surface-sunken: #e5e8ec;
+  --color-text: #13161a;
+  --color-text-muted: #555c67;
+  --color-border: #dadee4;
+  --color-border-strong: #b9bfc8;
+  --color-field-border: #818893;
+  --color-accent: #c6f432;
+  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%23555c67' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 4.5l4 4 4-4'/%3E%3C/svg%3E");
+  --color-on-accent: #13161a;
+  --color-accent-ink: #3d6900;
+  --color-have: #0c7f50;
+  --color-on-have: #ffffff;
+  --color-missing: #c8321f;
+  --color-missing-tint: #fde8e4;
+  --color-downloading: #1a63c4;
+  --color-downloading-tint: #e2edfb;
+  --color-warning: #9a5c00;
+  --color-warning-tint: #fdf0db;
+  --color-upcoming-line: #8f97a3;
+  --color-hatch: #c3c8d0;
+  --color-on-inverse-good: #7be0b0;
+  --color-on-inverse-bad: #ff9a8e;
+  --color-on-inverse-accent: #c6f432;
+  --color-backdrop: rgb(19 22 26 / 0.42);
+  --shadow: 0 16px 48px rgb(19 22 26 / 0.16), 0 2px 6px rgb(19 22 26 / 0.08);
+}

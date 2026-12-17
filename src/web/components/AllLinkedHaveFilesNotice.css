@@ -1,0 +1,12 @@
+/* The notice keeps its height, and the rows under it take the rest of the mapper body. */
+.all-linked-have-files-notice {
+  flex: none;
+  padding: var(--space-12) var(--space-24);
+  border-bottom: 1px solid var(--color-border);
+}
+
+@media (max-width: 767px) {
+  .all-linked-have-files-notice {
+    padding: var(--space-8) var(--space-16);
+  }
+}

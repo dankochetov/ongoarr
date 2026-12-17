@@ -1,0 +1,18 @@
+{
+  "compilerOptions": {
+    "lib": ["ESNext"],
+    "target": "ESNext",
+    "module": "Preserve",
+    "moduleDetection": "force",
+    "moduleResolution": "bundler",
+    "verbatimModuleSyntax": true,
+    "strict": true,
+    "skipLibCheck": true,
+    "types": ["bun"],
+    "composite": true,
+    "emitDeclarationOnly": true,
+    "outDir": "node_modules/.tmp/server-types",
+    "tsBuildInfoFile": "node_modules/.tmp/tsconfig.server.tsbuildinfo"
+  },
+  "include": ["src/server", "src/shared", "drizzle.config.ts", "package.json"]
+}

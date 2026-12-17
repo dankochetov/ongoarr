@@ -1,0 +1,10 @@
+{
+  // The server configuration owns the shared part, and the page configuration reads only its declaration output.
+  // This configuration checks the shared sources as page code, so that a Bun global in them fails.
+  "extends": "./tsconfig.web.json",
+  "compilerOptions": {
+    "tsBuildInfoFile": "node_modules/.tmp/tsconfig.shared.tsbuildinfo"
+  },
+  "include": ["src/shared", "node_modules/bun-types/test.d.ts"],
+  "references": []
+}

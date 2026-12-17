@@ -1,0 +1,32 @@
+.episode-cell {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--cell-width);
+  height: var(--cell-height);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-small);
+  font: 500 var(--font-size-11) / 1 var(--font-monospace);
+  font-variant-numeric: tabular-nums;
+  cursor: default;
+}
+
+.episode-cell[data-just-imported] {
+  animation: episode-cell-land 900ms var(--curve-enter);
+}
+
+@keyframes episode-cell-land {
+  0% {
+    transform: scale(0.6);
+  }
+
+  40% {
+    transform: scale(1.15);
+  }
+
+  100% {
+    transform: scale(1);
+  }
+}

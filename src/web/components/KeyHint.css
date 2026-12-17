@@ -1,0 +1,26 @@
+.key-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 6px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-small);
+  background: var(--color-surface-raised);
+  color: var(--color-text-muted);
+  font-family: var(--font-monospace);
+  font-size: var(--font-size-12);
+  white-space: nowrap;
+}
+
+/* The whole width keeps the sign on whole pixels. */
+.key-hint[data-command] {
+  width: 34px;
+}
+
+.key-hint-command {
+  width: 10px;
+  height: 10px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+}

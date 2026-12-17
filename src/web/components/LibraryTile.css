@@ -1,0 +1,68 @@
+.library-tile-link {
+  display: grid;
+  gap: var(--space-4);
+  border-radius: var(--radius-card);
+  text-decoration: none;
+}
+
+.library-tile-poster {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  border-radius: var(--radius-card);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.3);
+  transition: transform var(--duration-fast) var(--curve-enter);
+}
+
+.library-tile-poster .poster {
+  border-radius: 0;
+}
+
+/* A hovered tile gets a ring in the color of the focus ring. */
+@media (hover: hover) {
+  .library-tile-link:hover .library-tile-poster {
+    box-shadow: 0 0 0 2px var(--color-accent-ink);
+  }
+}
+
+.library-tile-followed,
+.library-tile-mark {
+  position: absolute;
+  top: var(--space-8);
+  display: grid;
+  place-items: center;
+  min-width: 26px;
+  height: 26px;
+  border-radius: 13px;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.4);
+  font: 600 var(--font-size-12) / 1 var(--font-monospace);
+}
+
+.library-tile-followed {
+  left: var(--space-8);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+.library-tile-mark {
+  right: var(--space-8);
+  padding: 0 var(--space-8);
+  background: var(--color-missing);
+  color: var(--color-surface);
+}
+
+.library-tile-title {
+  margin-top: var(--space-4);
+  overflow: hidden;
+  font-size: var(--font-size-14);
+  font-weight: 500;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.library-tile-year {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-12);
+  text-align: center;
+}

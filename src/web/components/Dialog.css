@@ -1,0 +1,45 @@
+/*
+ * The page behind a modal dialog does not scroll. The padding takes the place of the removed scroll bar, so the
+ * page does not move sideways. The page keeps no scroll bar gutter, because a sheet at the edge of the window would
+ * end before the gutter.
+ */
+html:has(dialog:modal) {
+  overflow: hidden;
+  padding-right: var(--page-scrollbar-width, 0px);
+}
+
+/* The content must cover the whole box, because a click on the box itself counts as a click on the backdrop. */
+.dialog {
+  padding: 0;
+  border: 0;
+  background: var(--color-surface);
+  color: var(--color-text);
+  box-shadow: var(--shadow);
+}
+
+.dialog::backdrop {
+  background: var(--color-backdrop);
+  backdrop-filter: blur(2px);
+}
+
+.dialog[open],
+.dialog[open]::backdrop {
+  animation: dialog-fade-in var(--duration-medium) var(--curve-enter);
+}
+
+.dialog[data-closing],
+.dialog[data-closing]::backdrop {
+  animation: dialog-fade-out var(--duration-fast) var(--curve-leave) forwards;
+}
+
+@keyframes dialog-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes dialog-fade-out {
+  to {
+    opacity: 0;
+  }
+}

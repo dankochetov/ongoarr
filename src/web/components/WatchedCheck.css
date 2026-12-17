@@ -1,0 +1,13 @@
+.watched-check {
+  position: absolute;
+  top: 0;
+  right: 1px;
+  display: flex;
+  pointer-events: none;
+}
+
+/* The parent can set a smaller size. The stroke width stays the one of the extra small icon. */
+.watched-check .icon {
+  width: var(--watched-check-size, 12px);
+  height: var(--watched-check-size, 12px);
+}

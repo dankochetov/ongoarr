@@ -1,0 +1,12 @@
+**/.env
+.git
+node_modules
+dist
+storybook-static
+**/*.db
+**/*.db-journal
+**/*.db-wal
+**/*.db-shm
+**/*.test.ts
+**/*.fixture.*
+**/*.cases.json

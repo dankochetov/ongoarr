@@ -1,0 +1,37 @@
+.card {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+}
+
+.card[data-flashing] {
+  animation: card-flash 1.6s var(--curve-enter);
+}
+
+@keyframes card-flash {
+  0%,
+  40% {
+    box-shadow: 0 0 0 2px var(--color-accent-ink);
+  }
+
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+  }
+}
+
+/* Under reduced motion the outline keeps its full time and then disappears in one step. */
+@media (prefers-reduced-motion: reduce) {
+  .card[data-flashing] {
+    animation: card-flash-without-fade 1.6s step-end !important;
+  }
+}
+
+@keyframes card-flash-without-fade {
+  from {
+    box-shadow: 0 0 0 2px var(--color-accent-ink);
+  }
+
+  to {
+    box-shadow: none;
+  }
+}

@@ -1,0 +1,44 @@
+/* The season header and the episode row share the place of the port, so that every link line ends in one column. */
+.column-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  width: 100%;
+  padding: 0 var(--space-12) 0 0;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--color-text);
+  font-size: var(--font-size-14);
+  text-align: left;
+}
+
+/* The ring is 10 px wide. With its margins it takes 16 px of the row. */
+.column-row-port {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  margin: 0 3px;
+  border: 2px solid var(--color-border-strong);
+  border-radius: 50%;
+  background: var(--color-surface);
+}
+
+.column-row:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.column-row-port[data-linked] {
+  border-color: var(--color-text);
+}
+
+/*
+ * The row under the pointer during a drag. The outline lies inside the row, so the row keeps its place and its size.
+ * The tint of a conflict stays, because the outline alone marks the row.
+ */
+.column-row[data-drop-target] {
+  background: color-mix(in oklab, var(--color-accent) 16%, var(--color-surface));
+  outline: 2px dashed var(--color-accent-ink);
+  outline-offset: -2px;
+}

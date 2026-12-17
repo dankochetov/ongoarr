@@ -1,0 +1,26 @@
+.tooltip {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: var(--layer-tooltip);
+  /* The width comes from the text alone, so the size does not depend on the place of the tooltip in the window. */
+  width: max-content;
+  max-width: 280px;
+  padding: var(--space-8) var(--space-12);
+  border-radius: var(--radius-control);
+  background: var(--color-text);
+  color: var(--color-background);
+  font-size: var(--font-size-12);
+  line-height: 1.45;
+  box-shadow: var(--shadow);
+}
+
+.tooltip b,
+.tooltip span {
+  display: block;
+}
+
+.tooltip b {
+  font-family: var(--font-monospace);
+  font-weight: 500;
+}

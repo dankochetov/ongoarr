@@ -1,0 +1,8 @@
+.absolute-number-tag {
+  display: inline-block;
+  color: var(--color-text-muted);
+  font-family: var(--font-monospace);
+  font-size: var(--font-size-12);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}

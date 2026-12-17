@@ -1,0 +1,28 @@
+.candidate-row {
+  display: grid;
+  gap: var(--space-8);
+  padding: var(--space-12);
+  border-radius: var(--radius-control);
+  background: var(--color-surface-raised);
+}
+
+.candidate-row-numbering {
+  font-size: var(--font-size-14);
+}
+
+.candidate-row-reason {
+  font-size: var(--font-size-14);
+}
+
+.candidate-row-foot,
+.candidate-row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8);
+}
+
+.candidate-row-foot {
+  justify-content: space-between;
+  gap: var(--space-12);
+}

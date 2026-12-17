@@ -1,0 +1,45 @@
+/*
+ * The place of the header stays at the top of the scrolling list for the time that rows of its season are in view.
+ * Its padding leaves room for the focus ring of the header, which the list would cut.
+ */
+.season-header-place {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding-top: var(--space-4);
+  background: var(--color-surface);
+}
+
+.season-header {
+  min-height: 44px;
+}
+
+.season-header .icon {
+  transition: rotate var(--duration-fast) var(--curve-enter);
+}
+
+.season-header[aria-expanded='false'] .icon {
+  rotate: -90deg;
+}
+
+.season-header-title {
+  flex: none;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* In a narrow column the text takes a second line. */
+.season-header-meta {
+  flex: 1;
+  min-width: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-12);
+  line-height: 1.5;
+  text-align: right;
+}
+
+@media (hover: hover) {
+  .season-header:hover:not(:disabled, [data-dragging] *) {
+    background: var(--color-surface-raised);
+  }
+}

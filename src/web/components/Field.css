@@ -1,0 +1,9 @@
+.field {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.field-label {
+  font-size: var(--font-size-14);
+  font-weight: 500;
+}

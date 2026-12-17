@@ -1,0 +1,66 @@
+.segmented-control {
+  display: inline-flex;
+  gap: 2px;
+  max-width: 100%;
+  /* The padding leaves room for the focus ring of a button, which the scroll box would cut. */
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.segmented-control button {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-8);
+  min-height: 38px;
+  padding: 0 var(--space-12);
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--color-text);
+  font-size: var(--font-size-14);
+  font-weight: 500;
+  white-space: nowrap;
+  transition: background var(--duration-fast) var(--curve-enter);
+}
+
+/* The raised fill is close to the bar, so the inner border has the muted text color, which stands out from it. */
+.segmented-control button[aria-pressed='true'] {
+  background: var(--color-surface-raised);
+  box-shadow: inset 0 0 0 1px var(--color-text-muted);
+}
+
+.segmented-control button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.segmented-control-count {
+  color: var(--color-text-muted);
+  font-family: var(--font-monospace);
+  font-size: var(--font-size-12);
+}
+
+.segmented-control button[data-tone='bad'] .segmented-control-count {
+  color: var(--color-warning);
+  font-weight: 600;
+}
+
+@media (hover: hover) {
+  .segmented-control button:hover:not(:disabled) {
+    background: var(--color-surface-raised);
+  }
+}
+
+/* Forced colors remove the fill and the inner border, so the pressed button gets the colors of a selection. */
+@media (forced-colors: active) {
+  .segmented-control button[aria-pressed='true'],
+  .segmented-control button[aria-pressed='true'] * {
+    background: Highlight;
+    color: HighlightText;
+  }
+}

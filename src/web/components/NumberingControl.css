@@ -1,0 +1,75 @@
+/* On a wide screen each label stands before its control, as 'Map from' does, so the controls share their middle line. */
+.numbering-control {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  min-width: 0;
+}
+
+.numbering-control .field {
+  grid-auto-flow: column;
+  align-items: center;
+  gap: var(--space-8);
+}
+
+.numbering-control .field-label {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-12);
+}
+
+/* The mark keeps its place while nothing loads, so that the text next to the control does not move. */
+.numbering-control-busy {
+  display: flex;
+  flex: none;
+  align-items: center;
+  width: 16px;
+  height: 40px;
+  color: var(--color-text-muted);
+}
+
+@media (max-width: 767px) {
+  /* Each control stands under its label. The select takes the width that the start episode leaves. */
+  .numbering-control {
+    display: grid;
+    grid-auto-flow: column;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: end;
+  }
+
+  .numbering-control .field {
+    grid-auto-flow: row;
+    align-items: stretch;
+    gap: var(--space-4);
+  }
+
+  /*
+   * The mark shares the cell of the select and stands at the end of the label line there, which the short
+   * label of the select leaves free. So the mark takes no width from the controls.
+   */
+  .numbering-control > .field:first-child,
+  .numbering-control-busy {
+    grid-area: 1 / 1;
+  }
+
+  /* The mark stands above the select of 40 px and the gap of 4 px under the label. */
+  .numbering-control-busy {
+    place-self: end end;
+    height: 18px;
+    margin-bottom: calc(40px + var(--space-4));
+  }
+
+  .numbering-control select {
+    width: 100%;
+  }
+}
+
+/*
+ * The label of the start episode is wider than its button. At 320 px it would leave the select too narrow for
+ * 'Absolute numbers' in text of 16 px, so the label wraps there and the button sets the width of the column.
+ */
+@media (max-width: 359px) {
+  .numbering-control > .field + .field > .field-label {
+    width: 0;
+    min-width: 100%;
+  }
+}

@@ -1,0 +1,24 @@
+.download-bar {
+  display: grid;
+  gap: var(--space-8);
+  padding: var(--space-12) var(--space-16);
+  border-radius: var(--radius-control);
+  background: var(--color-downloading-tint);
+  font-size: var(--font-size-14);
+}
+
+.download-bar-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4) var(--space-12);
+}
+
+.download-bar-head b {
+  font-weight: 600;
+}
+
+.download-bar-progress {
+  font-family: var(--font-monospace);
+}

@@ -1,0 +1,21 @@
+/* The label is the target of the pointer, and it is larger than the box. */
+.checkbox {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 44px;
+  cursor: pointer;
+}
+
+.checkbox input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--color-have);
+  cursor: pointer;
+}
+
+.checkbox:has(input:disabled),
+.checkbox input:disabled {
+  cursor: not-allowed;
+}

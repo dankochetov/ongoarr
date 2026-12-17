@@ -1,0 +1,11 @@
+.small-label {
+  display: block;
+  color: var(--color-accent-ink);
+  font-size: var(--font-size-12);
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+.small-label[data-tone='muted'] {
+  color: var(--color-text-muted);
+}

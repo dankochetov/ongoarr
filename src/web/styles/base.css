@@ -1,0 +1,210 @@
+* {
+  box-sizing: border-box;
+}
+
+/*
+ * The sticky top bar is 64 px high with a border of 1 px. The scroll padding stops a focused control and a card
+ * after a jump 16 px below it.
+ */
+html {
+  -webkit-text-size-adjust: 100%;
+  scroll-padding-top: 81px;
+  scrollbar-color: var(--color-border-strong) transparent;
+}
+
+/* In a narrow window the page links take a second row, and the top bar is 105 px high with its border. */
+@media (max-width: 767px) {
+  html {
+    scroll-padding-top: 121px;
+  }
+}
+
+html,
+body {
+  overflow-x: clip;
+}
+
+body {
+  margin: 0;
+  background: var(--color-background);
+  color: var(--color-text);
+  font-family: var(--font-interface);
+  font-size: var(--font-size-16);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3,
+p,
+ul,
+ol {
+  margin: 0;
+}
+
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+
+::selection {
+  background: color-mix(in oklab, var(--color-accent) 35%, transparent);
+}
+
+input {
+  caret-color: var(--color-accent-ink);
+}
+
+ul,
+ol {
+  padding: 0;
+  list-style: none;
+}
+
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+a {
+  color: inherit;
+}
+
+/* One look for every select, text field and secret field. A field of the secret has the frame, and its input has none. */
+select,
+.text-field {
+  height: 40px;
+  padding: 0 var(--space-12);
+  border: 1px solid var(--color-field-border);
+  border-radius: var(--radius-control);
+  background-color: var(--color-surface);
+  color: var(--color-text);
+  font-size: var(--font-size-14);
+}
+
+/* The chevron stands 12 px from the edge. The right padding keeps a long text away from it. */
+select {
+  appearance: none;
+  padding-right: var(--space-32);
+  background-image: var(--select-chevron);
+  background-repeat: no-repeat;
+  background-position: right var(--space-12) center;
+  background-size: 12px 12px;
+  text-overflow: ellipsis;
+}
+
+.text-field::placeholder,
+.secret-field input::placeholder {
+  color: var(--color-text-muted);
+  opacity: 1;
+  text-overflow: ellipsis;
+}
+
+.secret-field {
+  display: flex;
+  align-items: center;
+  padding-right: var(--space-4);
+}
+
+.secret-field input {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  outline: 0;
+}
+
+.secret-field:has(input:focus-visible) {
+  outline: 2px solid var(--color-accent-ink);
+  outline-offset: 2px;
+}
+
+/* The :where() keeps the hover rule weaker than the rule of an invalid field. */
+@media (hover: hover) {
+  select:where(:hover:not(:disabled)),
+  .text-field:where(:hover:not(:disabled, :has(:disabled))) {
+    border-color: var(--color-text-muted);
+  }
+}
+
+select[aria-invalid='true'],
+.text-field[aria-invalid='true'],
+.text-field:has([aria-invalid='true']) {
+  border-color: var(--color-missing);
+}
+
+select:disabled,
+.text-field:disabled,
+.secret-field:has(input:disabled) {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+/* iOS Safari zooms the page when a field with text below 16 px gets the focus. */
+@media (max-width: 767px), (pointer: coarse) {
+  select,
+  .text-field {
+    font-size: var(--font-size-16);
+  }
+}
+
+.help-text {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-12);
+}
+
+/* The accent ink equals the accent in the dark theme, so one rule gives the ring of both themes. */
+:focus-visible {
+  outline: 2px solid var(--color-accent-ink);
+  outline-offset: 2px;
+  border-radius: var(--radius-control);
+}
+
+/* The content stays available to assistive technology. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (max-width: 767px) {
+  .visually-hidden-when-narrow {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    border: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after,
+  *::backdrop {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+    scroll-behavior: auto !important;
+  }
+}

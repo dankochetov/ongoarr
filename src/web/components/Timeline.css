@@ -1,0 +1,139 @@
+.timeline-box {
+  overflow-x: auto;
+  /* The browser must not scroll a focused event to a place under the label column. */
+  scroll-padding-left: var(--timeline-label-width);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  scrollbar-width: thin;
+}
+
+.timeline {
+  --timeline-head-height: 56px;
+  position: relative;
+  min-width: 960px;
+}
+
+/* The borders belong to the cells, so that the label column keeps its border while the box scrolls. */
+.timeline table {
+  width: 100%;
+  border-spacing: 0;
+  table-layout: fixed;
+}
+
+.timeline th,
+.timeline td {
+  padding: var(--space-8) 2px;
+  border-top: 1px solid var(--color-border);
+  border-left: 1px solid var(--color-border);
+  font-weight: 400;
+}
+
+.timeline thead th {
+  height: var(--timeline-head-height);
+  border-top: 0;
+  text-align: center;
+}
+
+.timeline tbody td {
+  height: 52px;
+}
+
+.timeline .timeline-label {
+  position: sticky;
+  left: 0;
+  z-index: 3;
+  width: var(--timeline-label-width);
+  padding: var(--space-8) var(--space-16);
+  border-right: 1px solid var(--color-border);
+  border-left: 0;
+  background: var(--color-surface);
+  text-align: left;
+}
+
+.timeline .timeline-label + * {
+  border-left: 0;
+}
+
+/* The focus ring reaches 4 px beyond an event. The label column would cover it, and the box would cut it. */
+.timeline tbody .timeline-label + td {
+  padding-left: var(--space-4);
+}
+
+.timeline tbody td:last-child:not(.timeline-empty) {
+  padding-right: var(--space-4);
+}
+
+.timeline thead .timeline-label {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-12);
+}
+
+.timeline [data-today] {
+  background: color-mix(in oklab, var(--color-accent) 7%, transparent);
+}
+
+.timeline-weekday {
+  display: block;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-12);
+}
+
+.timeline-day-number {
+  display: block;
+  font-family: var(--font-monospace);
+  font-size: var(--font-size-14);
+}
+
+.timeline thead [data-today] span {
+  color: var(--color-accent-ink);
+  font-weight: 600;
+}
+
+.timeline-lane-label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  font-size: var(--font-size-14);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.timeline td > * + * {
+  margin-top: var(--space-4);
+}
+
+.timeline .timeline-empty {
+  padding: var(--space-16);
+  border-left: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-14);
+  text-align: center;
+}
+
+/*
+ * The line starts below the day names and crosses all lanes at the part of the day columns that has passed.
+ * The label column covers it.
+ */
+.timeline-now {
+  position: absolute;
+  top: var(--timeline-head-height);
+  bottom: 0;
+  left: calc(var(--timeline-label-width) + (100% - var(--timeline-label-width)) * var(--timeline-now));
+  z-index: 2;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--color-accent-ink);
+  pointer-events: none;
+}
+
+.timeline-now::before {
+  position: absolute;
+  top: -5px;
+  left: -4px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--color-accent-ink);
+  content: '';
+}

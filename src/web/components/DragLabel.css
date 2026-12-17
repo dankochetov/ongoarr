@@ -1,0 +1,18 @@
+/* The label has the inverse colors of the page, like a tooltip, and the pointer goes through it to the target. */
+.drag-label {
+  position: fixed;
+  top: calc(var(--drag-y) + 18px);
+  /* Near the right edge of the window the label stays inside it. */
+  left: min(calc(var(--drag-x) + 14px), calc(100% - 296px));
+  z-index: var(--layer-tooltip);
+  width: max-content;
+  max-width: 280px;
+  padding: var(--space-4) var(--space-12);
+  border-radius: var(--radius-control);
+  background: var(--color-text);
+  color: var(--color-background);
+  font-size: var(--font-size-12);
+  line-height: 1.45;
+  box-shadow: var(--shadow);
+  pointer-events: none;
+}

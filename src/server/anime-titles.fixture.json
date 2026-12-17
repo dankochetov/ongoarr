@@ -1,0 +1,26 @@
+{
+  "source": "https://shikimori.io/api/animes/60543",
+  "readAt": "2026-11-15",
+  "answer": {
+    "id": 60543,
+    "name": "Dandadan 2nd Season",
+    "russian": "Дандадан 2",
+    "url": "/animes/60543-dandadan-2nd-season",
+    "kind": "tv",
+    "status": "released",
+    "episodes": 12,
+    "episodes_aired": 12,
+    "aired_on": "2025-07-04",
+    "released_on": "2025-09-19",
+    "english": [
+      "Dan Da Dan Season 2"
+    ],
+    "japanese": [
+      "ダンダダン 第2期"
+    ],
+    "synonyms": [],
+    "license_name_ru": "Дандадан 2",
+    "duration": 24,
+    "myanimelist_id": 60543
+  }
+}

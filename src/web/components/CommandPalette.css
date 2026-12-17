@@ -1,0 +1,128 @@
+/* Each selector starts with .dialog, so that it wins over the rules of the Dialog in every order of the style files. */
+.dialog.command-palette {
+  width: min(680px, 100% - 2 * var(--space-16));
+  max-width: none;
+  max-height: min(640px, 100dvh - 2 * var(--space-48));
+  margin: 12vh auto auto;
+  overflow: hidden;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sheet);
+}
+
+/* The column has no smallest width, so a long text of a row does not widen the palette. */
+.dialog.command-palette[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
+  animation: command-palette-enter var(--duration-medium) var(--curve-enter);
+}
+
+/* The bar of the target series is one more row between the text field and the list. */
+.dialog.command-palette[open]:has(.command-palette-target) {
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+}
+
+.dialog.command-palette[data-closing] {
+  animation: command-palette-leave var(--duration-fast) var(--curve-leave) forwards;
+}
+
+@keyframes command-palette-enter {
+  from {
+    opacity: 0;
+    transform: translateY(calc(-1 * var(--space-8))) scale(0.985);
+  }
+}
+
+@keyframes command-palette-leave {
+  to {
+    opacity: 0;
+    transform: translateY(calc(-1 * var(--space-4))) scale(0.99);
+  }
+}
+
+/* The parts stay the rows of the grid of the palette. */
+.command-palette-parts {
+  display: contents;
+}
+
+.command-palette-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  min-height: 64px;
+  padding: var(--space-8) var(--space-8) var(--space-8) var(--space-16);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.command-palette-head input {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: var(--space-8) 0;
+  border: 0;
+  background: transparent;
+  font-size: var(--font-size-20);
+}
+
+.command-palette-head input::placeholder {
+  color: var(--color-text-muted);
+}
+
+/*
+ * A ring around the whole field would touch the icon and the chip, so a line under the field shows the focus.
+ * The ring has no color. Forced colors remove the line and give the ring a color, so the ring shows the focus there.
+ */
+.command-palette-head input:focus-visible {
+  outline-color: transparent;
+  border-radius: 0;
+  box-shadow: 0 2px 0 var(--color-accent-ink);
+}
+
+.command-palette-target {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  padding: var(--space-8) var(--space-8) var(--space-8) var(--space-16);
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-surface-raised);
+  font-size: var(--font-size-14);
+}
+
+.command-palette-target p {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.command-palette-list {
+  padding: var(--space-8);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* The text of a pasted link has no place to break a line. */
+.command-palette .empty-state {
+  overflow-wrap: anywhere;
+}
+
+.command-palette-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8) var(--space-16);
+  padding: var(--space-12) var(--space-16);
+  border-top: 1px solid var(--color-border);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-12);
+}
+
+.command-palette-foot span {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+@media (max-width: 767px) {
+  .dialog.command-palette {
+    max-height: calc(100dvh - 2 * var(--space-16));
+    margin-top: var(--space-16);
+  }
+}

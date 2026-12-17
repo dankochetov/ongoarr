@@ -1,0 +1,91 @@
+.job-row {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr);
+  gap: var(--space-12);
+  padding: var(--space-16) 0;
+  border-top: 1px solid var(--color-border);
+}
+
+.job-row:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.job-row-tile {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--color-downloading-tint);
+  color: var(--color-downloading);
+}
+
+.job-row[data-state='imported'] .job-row-tile {
+  background: color-mix(in oklab, var(--color-have) 18%, transparent);
+  color: var(--color-have);
+}
+
+.job-row[data-state='failed'] .job-row-tile {
+  background: var(--color-missing-tint);
+  color: var(--color-missing);
+}
+
+.job-row-body {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+  font-size: var(--font-size-14);
+  overflow-wrap: anywhere;
+}
+
+.job-row-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-12);
+}
+
+.job-row-head b {
+  font-weight: 600;
+}
+
+.job-row-head span {
+  flex: none;
+}
+
+.job-row-head span,
+.job-row-name {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-12);
+}
+
+.job-row-name {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-12);
+}
+
+.job-row-codes {
+  font-family: var(--font-monospace);
+  font-size: var(--font-size-12);
+}
+
+.job-row .progress-bar {
+  margin: var(--space-4) 0;
+}
+
+.job-row-state {
+  color: var(--color-text-muted);
+}
+
+.job-row[data-state='failed'] .job-row-state {
+  color: var(--color-text);
+  font-weight: 600;
+}
+
+/* The button keeps its own width and does not stretch over the column of the row. */
+.job-row .button {
+  justify-self: start;
+  margin-top: var(--space-8);
+}

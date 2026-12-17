@@ -1,0 +1,46 @@
+.fact-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4) var(--space-16);
+  margin: 0;
+}
+
+/* The caption is the term of the value, and the value is drawn above it. */
+.fact-list > div {
+  display: flex;
+  flex-direction: column-reverse;
+}
+
+.fact-list dt {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-12);
+  white-space: nowrap;
+}
+
+.fact-list dd {
+  margin: 0;
+  font-family: var(--font-monospace);
+  font-size: var(--font-size-14);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.fact-list[data-size='md'] dd {
+  font-size: var(--font-size-16);
+}
+
+.fact-list [data-tone='bad'] dd {
+  color: var(--color-missing);
+}
+
+/*
+ * 24 px is the smallest target size of the page, and a line of the value is lower than that. The padding makes
+ * the link higher, and the margin takes the same height back, so that the value stays in line with the others.
+ */
+.fact-list a {
+  display: inline-block;
+  padding-block: 2px;
+  margin-block: -2px;
+  color: var(--color-accent-ink);
+  text-underline-offset: 3px;
+}

@@ -1,0 +1,35 @@
+/*
+ * The bar fills the row of the mapper that holds it. Its groups wrap to more rows on a small width.
+ * Every label stands beside its control, so the groups of a row share their middle line.
+ */
+.mapper-tools-bar {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-12);
+  min-width: 0;
+}
+
+.mapper-tools-bar .numbering-line {
+  flex: 1 1 160px;
+}
+
+@media (max-width: 767px) {
+  /* The numbering control carries its labels above its controls here, so a row shares its bottom line. */
+  .mapper-tools-bar {
+    align-items: flex-end;
+  }
+
+  .mapper-tools-bar .numbering-control,
+  .mapper-tools-bar .numbering-line {
+    flex-basis: 100%;
+  }
+}
+
+.mapper-tools-bar-end {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  margin-left: auto;
+}

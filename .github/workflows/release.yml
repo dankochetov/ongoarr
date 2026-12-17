@@ -1,0 +1,110 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions: {}
+
+# Two releases at the same time could both set the latest tag.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  verify-version:
+    name: Verify the version
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Compare the tag with the package version
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          version=$(jq --raw-output .version package.json)
+          if [[ "${TAG}" != "v${version}" ]]; then
+            echo "The tag ${TAG} does not match the version ${version} in package.json. Delete the tag, change the version or the tag, and push again." >&2
+            exit 1
+          fi
+
+  check:
+    needs: verify-version
+    permissions:
+      contents: read
+    uses: ./.github/workflows/check.yml
+
+  publish:
+    name: Publish the image
+    needs: check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+        with:
+          platforms: arm64
+
+      - name: Create the builder
+        run: docker buildx create --use
+
+      - name: Log in to the registry
+        env:
+          ACTOR: ${{ github.actor }}
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: docker login ghcr.io --username "${ACTOR}" --password-stdin <<<"${TOKEN}"
+
+      - name: Build and push the image
+        env:
+          TAG: ${{ github.ref_name }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          version=${TAG#v}
+          image="ghcr.io/${REPOSITORY,,}"
+          tags=(--tag "${image}:${version}")
+          # A pre-release version has a part after a hyphen. It gets no short tag and no latest tag.
+          if [[ "${version}" != *-* ]]; then
+            tags+=(--tag "${image}:${version%.*}" --tag "${image}:latest")
+          fi
+          # The registry reads the annotations of the index for an image with several platforms.
+          metadata=()
+          for entry in \
+            "source=https://github.com/${REPOSITORY}" \
+            "version=${version}" \
+            "licenses=AGPL-3.0-only" \
+            "title=Ongoarr" \
+            "description=Finds, maps, downloads and follows series and movies for Sonarr and Radarr."; do
+            metadata+=(--label "org.opencontainers.image.${entry}" --annotation "index:org.opencontainers.image.${entry}")
+          done
+          docker buildx build . --platform linux/amd64,linux/arm64 "${metadata[@]}" "${tags[@]}" --push
+
+  release:
+    name: Create the release
+    needs: publish
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          flags=()
+          if [[ "${TAG}" == *-* ]]; then
+            flags+=(--prerelease)
+          fi
+          gh release create "${TAG}" --verify-tag --generate-notes "${flags[@]}"

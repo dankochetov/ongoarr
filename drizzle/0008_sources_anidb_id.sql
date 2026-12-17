@@ -1,0 +1,1 @@
+ALTER TABLE `sources` ADD `anidb_id` integer;

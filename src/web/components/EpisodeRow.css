@@ -1,0 +1,50 @@
+.episode-row {
+  min-height: 36px;
+}
+
+.episode-row-label {
+  display: inline-flex;
+  flex: none;
+  align-items: baseline;
+  gap: var(--space-4);
+  font-family: var(--font-monospace);
+  font-weight: 500;
+}
+
+/* The notes stand at the end of the row. In a narrow column they take a second line. */
+.episode-row-notes {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-4) var(--space-8);
+  min-width: 0;
+  padding-block: var(--space-4);
+}
+
+.episode-row[data-conflict] {
+  background: color-mix(in oklab, var(--color-missing) 10%, transparent);
+}
+
+/* The mark of the highlighted row is a shadow, so that the focus ring can stand around it. */
+.episode-row[aria-pressed='true'] {
+  box-shadow: inset 0 0 0 2px var(--color-accent-ink);
+}
+
+@media (hover: hover) {
+  .episode-row:hover:not(:disabled, [data-dragging] *) {
+    background: var(--color-surface-raised);
+  }
+}
+
+/* Forced colors remove the shadow of the highlight, so the highlighted row gets the colors of a selection. */
+@media (forced-colors: active) {
+  .episode-row[aria-pressed='true'] {
+    background: Highlight;
+    color: HighlightText;
+  }
+
+  .episode-row[aria-pressed='true'] :not(.status-look) {
+    color: HighlightText;
+  }
+}

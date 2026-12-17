@@ -1,0 +1,43 @@
+.icon-button {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--color-text);
+  transition: background var(--duration-fast) var(--curve-enter);
+}
+
+/*
+ * The badge is anchored at the corner, so a longer count grows to the left and stays inside the button.
+ * There it leaves the line of the icon free.
+ */
+.icon-button {
+  position: relative;
+}
+
+.icon-button-badge {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: flex;
+}
+
+.icon-button[aria-pressed='true'] {
+  color: var(--color-warning);
+}
+
+.icon-button:disabled,
+.icon-button[aria-disabled='true'] {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+@media (hover: hover) {
+  .icon-button:hover:not(:disabled, [aria-disabled='true']) {
+    background: var(--color-surface-raised);
+  }
+}

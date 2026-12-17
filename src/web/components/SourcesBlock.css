@@ -1,0 +1,31 @@
+.sources-block {
+  display: grid;
+  gap: var(--space-8);
+  padding-top: var(--space-16);
+  border-top: 1px solid var(--color-border);
+}
+
+.sources-block-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-12);
+}
+
+.sources-block-head h4 {
+  margin: 0;
+  font-size: var(--font-size-14);
+  font-weight: 600;
+}
+
+.sources-block-head p {
+  margin-top: 2px;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-12);
+}
+
+.sources-block-list {
+  display: grid;
+  gap: var(--space-4);
+}

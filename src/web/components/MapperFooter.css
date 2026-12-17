@@ -1,0 +1,124 @@
+.mapper-footer {
+  display: grid;
+  gap: var(--space-12);
+  padding: var(--space-16) var(--space-24);
+  border-top: 1px solid var(--color-border);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-12);
+}
+
+.mapper-footer-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-12) var(--space-24);
+  color: var(--color-text);
+}
+
+/* The follow switch takes the free width, so the facts and the confirm button keep their place at the right. */
+.mapper-footer-follow {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-8) var(--space-24);
+  min-width: 0;
+}
+
+.mapper-footer-follow > :first-child {
+  flex: 1 1 260px;
+  min-width: 0;
+}
+
+.mapper-footer-priority {
+  display: flex;
+  flex: 0 1 360px;
+  align-items: flex-start;
+  gap: var(--space-12);
+}
+
+.mapper-footer-priority .help-text {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Here the free width is too narrow for the texts of the switch, so the switch takes a row of its own above them. */
+@media (max-width: 1023px) {
+  .mapper-footer-follow {
+    flex-basis: 100%;
+  }
+}
+
+/* A refused download names every file with a problem, so the text scrolls and leaves the rows their place. */
+.mapper-footer-error {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-8);
+  max-height: 120px;
+  overflow-y: auto;
+  color: var(--color-missing);
+  font-size: var(--font-size-14);
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 767px) {
+  .mapper-footer {
+    gap: var(--space-8);
+    padding: var(--space-8) var(--space-16) var(--space-12);
+  }
+
+  /* The switch takes a row, the facts and the priority share the next row, and the button takes the last row. */
+  .mapper-footer-row {
+    justify-content: space-between;
+    gap: var(--space-4) var(--space-12);
+  }
+
+  .mapper-footer-follow {
+    display: contents;
+  }
+
+  .mapper-footer-follow > :first-child {
+    flex-basis: 100%;
+  }
+
+  .mapper-footer-row > .fact-list {
+    flex: 1;
+    order: 1;
+  }
+
+  /* The error of the priority takes a row under the facts, and a footer that is too high for the window scrolls. */
+  .mapper-footer-priority,
+  .mapper-footer-priority .priority-field {
+    display: contents;
+  }
+
+  .mapper-footer-row .priority-field-control {
+    order: 2;
+  }
+
+  .mapper-footer-row .priority-field-error {
+    flex-basis: 100%;
+    order: 3;
+    text-align: right;
+  }
+
+  /* The help text stays for assistive technology. The field links to it. */
+  .mapper-footer-priority .help-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  /* A long label wraps in a window of 320 px. It must not push the button out of the footer. */
+  .mapper-footer-row > :last-child {
+    flex-basis: 100%;
+    order: 4;
+    white-space: normal;
+  }
+}

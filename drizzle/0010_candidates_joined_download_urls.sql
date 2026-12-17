@@ -1,0 +1,1 @@
+ALTER TABLE `candidates` ADD `joined_download_urls` text;

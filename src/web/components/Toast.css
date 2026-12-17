@@ -1,0 +1,106 @@
+/* A toast has the inverse colors of the page. */
+.toast {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  padding: var(--space-8) var(--space-8) var(--space-8) var(--space-16);
+  overflow: hidden;
+  border-radius: var(--radius-card);
+  background: var(--color-text);
+  color: var(--color-background);
+  font-size: var(--font-size-14);
+  box-shadow: var(--shadow);
+  pointer-events: auto;
+  animation: toast-enter var(--duration-medium) var(--curve-enter);
+}
+
+.toast[data-leaving] {
+  animation: toast-leave var(--duration-fast) var(--curve-leave) forwards;
+}
+
+@keyframes toast-enter {
+  from {
+    opacity: 0;
+    transform: translateY(var(--space-12));
+  }
+}
+
+@keyframes toast-leave {
+  to {
+    opacity: 0;
+    transform: translateY(var(--space-8));
+  }
+}
+
+.toast[data-tone='good'] > .icon {
+  color: var(--color-on-inverse-good);
+}
+
+.toast[data-tone='bad'] > .icon {
+  color: var(--color-on-inverse-bad);
+}
+
+.toast-message {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.toast .button {
+  border-color: color-mix(in oklab, var(--color-background) 40%, transparent);
+  background: transparent;
+  color: inherit;
+}
+
+.toast .icon-button {
+  color: inherit;
+}
+
+/* The focus ring of the page has too little contrast on the inverse surface. */
+.toast :focus-visible {
+  outline-color: var(--color-background);
+}
+
+@media (hover: hover) {
+  .toast .button:hover:not(:disabled, [aria-disabled='true']),
+  .toast .icon-button:hover:not(:disabled, [aria-disabled='true']) {
+    background: color-mix(in oklab, var(--color-background) 14%, transparent);
+  }
+}
+
+.toast-timer {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 3px;
+  background: var(--color-on-inverse-accent);
+  transform-origin: left;
+  animation: toast-timer var(--toast-time) linear forwards;
+}
+
+@keyframes toast-timer {
+  to {
+    transform: scaleX(0);
+  }
+}
+
+.toast:focus-within .toast-timer {
+  animation-play-state: paused;
+}
+
+/* A touch screen keeps the hover state after a tap, and the timer would never run again. */
+@media (hover: hover) {
+  .toast:hover .toast-timer {
+    animation-play-state: paused;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* The line is the timer of the toast, so it keeps its time and is not shown. */
+  .toast .toast-timer {
+    visibility: hidden;
+    animation-duration: var(--toast-time) !important;
+  }
+}

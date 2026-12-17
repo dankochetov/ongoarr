@@ -1,0 +1,29 @@
+{
+  "compilerOptions": {
+    "lib": ["ESNext", "DOM", "DOM.Iterable"],
+    "target": "ESNext",
+    "module": "Preserve",
+    "moduleDetection": "force",
+    "moduleResolution": "bundler",
+    "jsx": "react-jsx",
+    "verbatimModuleSyntax": true,
+    "strict": true,
+    "skipLibCheck": true,
+    "types": ["vite/client"],
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "tsBuildInfoFile": "node_modules/.tmp/tsconfig.web.tsbuildinfo"
+  },
+  // The test files import "bun:test". This one file declares that module without the Bun globals.
+  // The directory .storybook needs a file pattern. TypeScript leaves it out without a message when only the name is given.
+  "include": [
+    "src/web",
+    ".storybook/*.ts",
+    "vite.config.ts",
+    "vitest.config.ts",
+    "node_modules/bun-types/test.d.ts"
+  ],
+  // The page imports the route type from the server part. Through the reference the page configuration
+  // reads the declaration output of the server part and does not check the server sources without the Bun types.
+  "references": [{ "path": "./tsconfig.server.json" }]
+}

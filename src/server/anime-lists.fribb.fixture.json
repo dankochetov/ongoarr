@@ -1,0 +1,139 @@
+{
+  "note": "Invented entries in the form of the Fribb anime list. The ids are not real.",
+  "entries": [
+    {
+      "type": "TV",
+      "anidb_id": 990111,
+      "mal_id": 990121,
+      "tvdb_id": 990101
+    },
+    {
+      "type": "MOVIE",
+      "anidb_id": 990401,
+      "mal_id": 990421,
+      "imdb_id": [
+        "tt9990401"
+      ],
+      "themoviedb_id": {
+        "movie": [
+          990411
+        ]
+      }
+    },
+    {
+      "type": "TV",
+      "anidb_id": 990211,
+      "mal_id": 990221,
+      "tvdb_id": 990201
+    },
+    {
+      "type": "MOVIE",
+      "anidb_id": 990216,
+      "mal_id": 990226,
+      "imdb_id": [
+        "tt9990231"
+      ],
+      "themoviedb_id": {
+        "movie": [
+          990231
+        ]
+      },
+      "tvdb_id": 990201,
+      "season": {
+        "tvdb": 0
+      },
+      "episode_offset": {
+        "tvdb": 2
+      }
+    },
+    {
+      "type": "TV",
+      "anidb_id": 990311,
+      "mal_id": 990321,
+      "tvdb_id": 990301,
+      "season": {
+        "tvdb": 1
+      }
+    },
+    {
+      "type": "TV",
+      "anidb_id": 990312,
+      "mal_id": 990322,
+      "tvdb_id": 990301,
+      "season": {
+        "tvdb": 2
+      }
+    },
+    {
+      "type": "TV",
+      "anidb_id": 990212,
+      "mal_id": 990222,
+      "tvdb_id": 990201,
+      "season": {
+        "tvdb": 17
+      }
+    },
+    {
+      "type": "TV",
+      "anidb_id": 990213,
+      "mal_id": 990223,
+      "tvdb_id": 990201,
+      "season": {
+        "tvdb": 17
+      },
+      "episode_offset": {
+        "tvdb": 13
+      }
+    },
+    {
+      "type": "TV",
+      "anidb_id": 990214,
+      "mal_id": 990224,
+      "tvdb_id": 990201,
+      "season": {
+        "tvdb": 17
+      },
+      "episode_offset": {
+        "tvdb": 26
+      }
+    },
+    {
+      "type": "TV",
+      "anidb_id": 990215,
+      "mal_id": 990225,
+      "tvdb_id": 990201,
+      "season": {
+        "tvdb": 17
+      },
+      "episode_offset": {
+        "tvdb": 40
+      }
+    },
+    {
+      "type": "MOVIE",
+      "anidb_id": 990501,
+      "mal_id": 990521,
+      "imdb_id": [
+        "tt9990501"
+      ],
+      "themoviedb_id": {
+        "movie": [
+          990511
+        ]
+      }
+    },
+    {
+      "type": "MOVIE",
+      "anidb_id": 990601,
+      "mal_id": 990621,
+      "imdb_id": [
+        "tt9990601"
+      ],
+      "themoviedb_id": {
+        "movie": [
+          990611
+        ]
+      }
+    }
+  ]
+}

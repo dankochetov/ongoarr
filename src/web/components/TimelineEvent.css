@@ -1,0 +1,29 @@
+.timeline-event {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 28px;
+  /* An event is 28 px high and its code fills the width, so its checkmark is smaller than the checkmark of a cell. */
+  --watched-check-size: 10px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-control);
+  font: 500 var(--font-size-11) / 1 var(--font-monospace);
+  cursor: pointer;
+  transition: transform var(--duration-fast) var(--curve-enter);
+}
+
+/* The pointer target is 32 px high. Two events in one cell are 4 px apart, so their targets touch and do not overlap. */
+.timeline-event::after {
+  position: absolute;
+  inset: -2px 0;
+  content: '';
+}
+
+@media (hover: hover) {
+  .timeline-event:hover {
+    transform: translateY(-1px);
+  }
+}

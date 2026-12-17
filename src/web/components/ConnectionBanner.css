@@ -1,0 +1,20 @@
+.connection-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-12);
+  padding: var(--space-12) var(--space-16);
+  border-radius: var(--radius-control);
+  background: var(--color-warning-tint);
+  font-size: var(--font-size-14);
+}
+
+.connection-banner > .icon {
+  flex: none;
+  margin-top: 2px;
+  color: var(--color-warning);
+}
+
+.connection-banner p {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}

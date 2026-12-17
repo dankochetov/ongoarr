@@ -1,0 +1,82 @@
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-8);
+  min-height: 40px;
+  padding: 0 var(--space-16);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: var(--font-size-14);
+  font-weight: 500;
+  white-space: nowrap;
+  transition:
+    background var(--duration-fast) var(--curve-enter),
+    border-color var(--duration-fast) var(--curve-enter),
+    transform var(--duration-fast) var(--curve-enter);
+}
+
+.button:disabled,
+.button[aria-disabled='true'] {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.button:active:not(:disabled, [aria-disabled='true']) {
+  transform: translateY(1px);
+}
+
+.button[data-size='36'] {
+  min-height: 36px;
+}
+
+.button[data-size='32'] {
+  min-height: 32px;
+  padding: 0 var(--space-12);
+  font-size: var(--font-size-12);
+}
+
+.button[data-variant='primary'] {
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+  color: var(--color-on-accent);
+  font-weight: 600;
+}
+
+.button[data-variant='quiet'] {
+  border-color: transparent;
+  background: transparent;
+}
+
+.button[data-variant='danger'] {
+  color: var(--color-missing);
+}
+
+/* 24 px is the smallest target size of the page. */
+.button[data-variant='link'] {
+  min-width: 24px;
+  min-height: 24px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-accent-ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+@media (hover: hover) {
+  .button:hover:not(:disabled, [aria-disabled='true']) {
+    background: var(--color-surface-raised);
+  }
+
+  .button[data-variant='primary']:hover:not(:disabled, [aria-disabled='true']) {
+    background: var(--color-accent);
+    filter: brightness(1.06);
+  }
+
+  .button[data-variant='link']:hover:not(:disabled, [aria-disabled='true']) {
+    background: none;
+  }
+}

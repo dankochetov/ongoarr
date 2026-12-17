@@ -1,0 +1,95 @@
+/* The view fills its place, so that each column scrolls by itself. Its own stacking order holds the lines layer. */
+.mapper-lines-view {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) 168px minmax(280px, 0.85fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+  height: 100%;
+  min-height: 0;
+}
+
+/* In a low window the text is higher than the column. The column cuts it, so that it covers nothing outside. */
+.mapper-lines-middle {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  overflow: hidden;
+  border-inline: 1px solid var(--color-border);
+  background: color-mix(in oklab, var(--color-surface-sunken) 60%, transparent);
+}
+
+/* The head has the height of the heads of the two columns beside it. */
+.mapper-lines-middle-head {
+  min-height: 44px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+/* The text stands at the end of the column and under the lines layer, so that every line stays visible. */
+.mapper-lines-hint {
+  position: relative;
+  z-index: 1;
+  align-self: end;
+  padding: var(--space-16) var(--space-12);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-12);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+
+.mapper-lines-hint[data-armed] {
+  color: var(--color-text);
+  font-weight: 500;
+}
+
+/* The row of the pills keeps its height without a pill, so that no row of a column moves when a pill appears. */
+.mapper-lines-foot {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 1 / -1;
+  justify-content: space-between;
+  gap: var(--space-8);
+  min-height: 44px;
+  padding: var(--space-8) var(--space-16);
+  border-top: 1px solid var(--color-border);
+}
+
+.mapper-lines-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+}
+
+.mapper-lines-view > .progress-bar {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 3;
+  border-radius: 0;
+}
+
+/* The answer of the load can change the rows of both columns. The list view dims its rows in the same way. */
+.mapper-lines-view[aria-busy] .file-tree-rows,
+.mapper-lines-view[aria-busy] .episodes-column-list {
+  opacity: 0.6;
+}
+
+@media (max-width: 1023px) {
+  .mapper-lines-view {
+    grid-template-columns: minmax(0, 1fr) 96px minmax(240px, 0.9fr);
+  }
+
+  /* The file column is narrow at these widths, so its rows get the room at the sides of the list. */
+  .mapper-lines-view .file-tree-rows {
+    padding-inline: var(--space-8);
+  }
+
+  /* The middle column of 96 px has no room for the hint. The text of an armed row stays. */
+  .mapper-lines-hint:not([data-armed]) {
+    display: none;
+  }
+}
+
+/* A drag must not select the text of the rows that the pointer passes. */
+.mapper-lines-view[data-dragging] {
+  user-select: none;
+}

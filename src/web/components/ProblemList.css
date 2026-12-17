@@ -1,0 +1,24 @@
+/* A long list scrolls by itself, so the rows above it keep their place. */
+.problem-list {
+  display: grid;
+  gap: var(--space-4);
+  max-height: 160px;
+  padding: var(--space-12) var(--space-16);
+  overflow-y: auto;
+  border-radius: var(--radius-control);
+  background: var(--color-missing-tint);
+  font-size: var(--font-size-14);
+  overflow-wrap: anywhere;
+}
+
+.problem-list-title {
+  color: var(--color-missing);
+  font-weight: 600;
+}
+
+.problem-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-8);
+}

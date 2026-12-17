@@ -1,0 +1,23 @@
+.empty-state {
+  display: grid;
+  gap: var(--space-12);
+  justify-items: center;
+  padding: var(--space-48) var(--space-24);
+  text-align: center;
+}
+
+.empty-state h3 {
+  font-family: var(--font-display);
+  font-size: var(--font-size-24);
+  font-weight: 500;
+}
+
+.empty-state p {
+  max-width: 48ch;
+  color: var(--color-text-muted);
+}
+
+.empty-state[data-size='small'] {
+  padding: var(--space-16);
+  font-size: var(--font-size-14);
+}

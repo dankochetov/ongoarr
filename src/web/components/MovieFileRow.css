@@ -1,0 +1,14 @@
+.movie-file-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4) var(--space-12);
+  font-size: var(--font-size-14);
+}
+
+.movie-file-row span {
+  color: var(--color-text-muted);
+}
+
+.movie-file-row b {
+  font-weight: 600;
+}

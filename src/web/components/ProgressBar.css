@@ -1,0 +1,65 @@
+.progress-bar {
+  --progress-color: var(--color-downloading);
+  --progress-track-share: 20%;
+  height: 6px;
+  border-radius: var(--radius-extra-small);
+  background: color-mix(in oklab, var(--progress-color) var(--progress-track-share), transparent);
+  overflow: hidden;
+}
+
+.progress-bar[data-tone='cover'] {
+  --progress-color: var(--color-have);
+  --progress-track-share: 18%;
+}
+
+.progress-bar-fill {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: var(--radius-extra-small);
+  background: var(--progress-color);
+  transform: scaleX(var(--fraction));
+  transform-origin: left;
+  transition: transform var(--duration-slow) var(--curve-enter);
+}
+
+.progress-bar[data-unknown] .progress-bar-fill {
+  width: 30%;
+  transform: none;
+  animation: progress-bar-slide 1.4s var(--curve-enter) infinite;
+}
+
+@keyframes progress-bar-slide {
+  from {
+    transform: translateX(-100%);
+  }
+
+  to {
+    transform: translateX(340%);
+  }
+}
+
+/* A still block of 30 percent would read as a part of the whole, so the whole bar is striped and has no block. */
+@media (prefers-reduced-motion: reduce) {
+  .progress-bar[data-unknown] {
+    background: repeating-linear-gradient(-45deg, var(--progress-color) 0 4px, transparent 4px 8px);
+  }
+
+  .progress-bar[data-unknown] .progress-bar-fill {
+    display: none;
+  }
+}
+
+/* Forced colors give the track and the fill one color, so the fill gets the text color and the track a border. */
+@media (forced-colors: active) {
+  .progress-bar {
+    --progress-color: CanvasText;
+    forced-color-adjust: none;
+    background: Canvas;
+    box-shadow: inset 0 0 0 1px CanvasText;
+  }
+
+  .progress-bar-fill {
+    background: CanvasText;
+  }
+}

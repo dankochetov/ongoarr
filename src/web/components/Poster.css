@@ -1,0 +1,53 @@
+/* The box has the poster ratio by itself, so the layout does not move when the image arrives. */
+.poster {
+  display: block;
+  flex: none;
+  width: 88px;
+  aspect-ratio: 250 / 390;
+  overflow: hidden;
+  border-radius: var(--radius-control);
+  background: var(--color-surface-raised);
+}
+
+.poster img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.poster[data-size='lane'] {
+  width: 28px;
+  border-radius: var(--radius-extra-small);
+}
+
+.poster[data-size='head'] {
+  width: 40px;
+  border-radius: var(--radius-small);
+}
+
+.poster[data-size='option'] {
+  width: 24px;
+  border-radius: var(--radius-extra-small);
+}
+
+.poster[data-size='pick'],
+.poster[data-size='tile'] {
+  width: 100%;
+}
+
+.poster[data-size='detail'] {
+  width: 200px;
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow);
+}
+
+@media (max-width: 767px) {
+  .poster[data-size='card'] {
+    width: 56px;
+  }
+
+  .poster[data-size='detail'] {
+    width: 112px;
+  }
+}

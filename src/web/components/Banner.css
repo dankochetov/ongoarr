@@ -1,0 +1,55 @@
+.banner {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-12);
+  padding: var(--space-12) var(--space-16);
+  border-radius: var(--radius-control);
+  background: var(--color-warning-tint);
+  color: var(--color-text);
+  font-size: var(--font-size-14);
+}
+
+.banner > .icon {
+  margin-top: 2px;
+  color: var(--color-warning);
+}
+
+.banner[data-dismissible] {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+
+/* The button of 44 px stands in the padding of the banner, so it does not make the banner higher. */
+.banner-dismiss {
+  align-self: start;
+  margin: -10px -12px -10px 0;
+}
+
+.banner[data-tone='bad'] {
+  background: var(--color-missing-tint);
+}
+
+.banner[data-tone='bad'] > .icon {
+  color: var(--color-missing);
+}
+
+.banner-title {
+  font-weight: 600;
+  /* The line has the same middle as the icon and the dismiss button. */
+  line-height: 24px;
+}
+
+.banner-title .button {
+  margin-left: var(--space-4);
+}
+
+.banner .expandable-message {
+  margin-top: 2px;
+  opacity: 0.86;
+}
+
+.banner-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+  margin-top: var(--space-12);
+}

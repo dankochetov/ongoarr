@@ -1,0 +1,102 @@
+.release-search-body {
+  display: grid;
+  gap: var(--space-24);
+}
+
+/* The body takes the focus only from the sheet itself, as the place after a control that disappeared. */
+.release-search-body:focus-visible {
+  outline: none;
+}
+
+.release-search-loading {
+  display: grid;
+  gap: var(--space-8);
+  padding-block: var(--space-12);
+}
+
+.release-search-loading > p {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-14);
+}
+
+.release-search-codes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}
+
+.release-search-results {
+  display: grid;
+  gap: var(--space-12);
+}
+
+.release-search-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-12);
+}
+
+.release-search-head-actions {
+  display: flex;
+  gap: var(--space-8);
+}
+
+.release-search-providers {
+  display: grid;
+  gap: var(--space-4);
+  font-size: var(--font-size-14);
+}
+
+.release-search-providers > [data-state='reading'] {
+  color: var(--color-text-muted);
+}
+
+.release-search-providers > [data-state='failed'] {
+  color: var(--color-missing);
+}
+
+.release-search-section {
+  display: grid;
+  gap: var(--space-12);
+}
+
+.release-search-section > h3 {
+  font-size: var(--font-size-14);
+  font-weight: 600;
+}
+
+.release-search-titles {
+  display: grid;
+  gap: var(--space-8);
+}
+
+.release-search-titles > h3 {
+  font-size: var(--font-size-14);
+  font-weight: 600;
+}
+
+.release-search-titles li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  min-height: 44px;
+  font-size: var(--font-size-14);
+}
+
+.release-search-title-add {
+  display: flex;
+  gap: var(--space-8);
+}
+
+.release-search-title-add input {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 40px;
+  padding: 0 var(--space-12);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+  color: var(--color-text);
+}

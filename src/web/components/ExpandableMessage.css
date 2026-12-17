@@ -1,0 +1,10 @@
+.expandable-message {
+  overflow-wrap: anywhere;
+}
+
+.expandable-message[data-cut] {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}

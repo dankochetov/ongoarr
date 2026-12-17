@@ -1,0 +1,16 @@
+.load-failure {
+  display: grid;
+  gap: var(--space-16);
+  justify-items: center;
+  padding: var(--space-48) var(--space-24);
+  text-align: center;
+}
+
+.load-failure > .icon {
+  color: var(--color-missing);
+}
+
+.load-failure p {
+  max-width: 60ch;
+  overflow-wrap: anywhere;
+}
