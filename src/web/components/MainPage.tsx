@@ -2,16 +2,15 @@ import './MainPage.css'
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { getDownloadingCount, getFailedCount } from '../activity'
-import type { StateAnswer } from '../api'
+import type { FollowedMovie, StateAnswer } from '../api'
 import { getSourceNameId } from '../cards'
 import type { SeriesCallbacks, SourceCallbacks } from '../cards'
 import { sortMoviesByState } from '../movie-states'
 import { getAnswerWithoutHiddenItems } from '../removals'
 import type { HiddenItems } from '../removals'
 import { getFilterCounts, sortByState } from '../series-states'
-import type { Filter, Jump } from '../series-states'
+import type { Filter, Jump, MovieJump } from '../series-states'
 import type { Theme } from '../theme'
-import { buildTimeline } from '../timeline'
 import { Banner } from './Banner'
 import { Card } from './Card'
 import { ConnectionBanner } from './ConnectionBanner'
@@ -60,6 +59,8 @@ type MainPageProps = {
   onLandingEnd?: (cellKey: string) => void
   /** The last jump to a card, until the highlight of that card ends. */
   jump: Jump | null
+  /** The last jump to the card of a movie, until the highlight of that card ends. */
+  movieJump: MovieJump | null
   /** The owner dismissed the banner for a missing Jellyfin key in this browser. */
   isJellyfinKeyBannerDismissed: boolean
   onDismissJellyfinKeyBanner: () => void
@@ -77,6 +78,8 @@ type MainPageProps = {
   onOpenActivity: () => void
   onChangeFilter: (filter: Filter) => void
   onJump: (seriesId: number) => void
+  onJumpToMovie: (movieId: number) => void
+  onMovieFlashEnd: () => void
   onDismissToast: (id: number) => void
   onOpenSettings: () => void
   /** Opens the setup again at the first required step that is not done. */
@@ -94,6 +97,7 @@ type MainPageProps = {
 
 const FOLLOWED_SERIES_TITLE_ID = 'followed-series-title'
 const FOLLOWED_MOVIES_TITLE_ID = 'followed-movies-title'
+const NO_MOVIES: readonly FollowedMovie[] = []
 const RECYCLE_BIN_KEY = 'recycle-bin'
 const JELLYFIN_KEY = 'jellyfin'
 
@@ -115,7 +119,6 @@ export function MainPage(props: MainPageProps) {
   const jellyfinBanner = state === null ? null : getJellyfinBanner(state.jellyfinProblem)
   const [isJellyfinInfoOpen, setIsJellyfinInfoOpen] = useState(false)
   const cards = sortByState(followedSeries, state?.jobs ?? [])
-  const timeline = buildTimeline(followedSeries, now)
 
   usePaletteShortcuts(props.onOpenPalette)
   const commandFieldRef = useRef<HTMLButtonElement>(null)
@@ -205,17 +208,16 @@ export function MainPage(props: MainPageProps) {
                 onToggle={() => props.onToggleDetails(JELLYFIN_KEY)}
               />
             )}
-            <section aria-labelledby="timeline-title" aria-busy={!hasAnswer || undefined}>
-              <SectionHeader title="Two weeks on air" titleId="timeline-title" />
-              <Timeline
-                days={timeline.days}
-                todayIndex={timeline.todayIndex}
-                nowFraction={timeline.nowFraction}
-                lanes={timeline.lanes.map((lane) => ({ ...lane, posterUrl: getPosterUrl(lane.seriesId) }))}
-                isLoaded={hasAnswer}
-                onJump={props.onJump}
-              />
-            </section>
+            <Timeline
+              followedSeries={followedSeries}
+              followedMovies={followedMovies ?? NO_MOVIES}
+              now={now}
+              isLoaded={hasAnswer}
+              getPosterUrl={getPosterUrl}
+              getMoviePosterUrl={props.getMoviePosterUrl}
+              onJumpToSeries={props.onJump}
+              onJumpToMovie={props.onJumpToMovie}
+            />
             <section aria-labelledby={FOLLOWED_SERIES_TITLE_ID} aria-busy={!hasAnswer || undefined}>
               <SectionHeader
                 title="Followed series"
@@ -297,6 +299,8 @@ export function MainPage(props: MainPageProps) {
                         movie={movie}
                         now={now}
                         posterUrl={props.getMoviePosterUrl(movie.movieId)}
+                        jumpCount={movie.movieId === props.movieJump?.movieId ? props.movieJump.count : null}
+                        onFlashEnd={props.onMovieFlashEnd}
                         busyKeys={props.busyKeys}
                         onFindRelease={props.onFindMovieRelease}
                         onUnfollow={(movieId) => {

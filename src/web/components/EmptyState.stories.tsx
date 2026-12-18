@@ -55,10 +55,10 @@ export const NoReleaseFound: Story = {
 }
 
 export const TimelineWithoutAnEpisode: Story = {
-  args: { text: 'No followed episode airs in these two weeks.' },
+  args: { text: 'No followed episode or movie has a known date.' },
   play: async ({ canvas }) => {
     await expect(canvas.queryByRole('heading')).toBeNull()
-    await expect(canvas.getByText('No followed episode airs in these two weeks.')).toBeVisible()
+    await expect(canvas.getByText('No followed episode or movie has a known date.')).toBeVisible()
   },
 }
 

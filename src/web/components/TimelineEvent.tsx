@@ -35,9 +35,10 @@ export function TimelineEvent(props: TimelineEventProps) {
       onPointerCancel={() => {
         press.current = null
       }}
-      onClick={() => {
+      onClick={(event) => {
         // The first tap on an event only opens its tooltip, and a tap on an event with an open tooltip jumps.
-        const isFirstTap = press.current?.isTap === true && !press.current.wasTooltipOpen
+        // A click of the keyboard has no detail and always jumps, also when a drag left a press behind.
+        const isFirstTap = event.detail !== 0 && press.current?.isTap === true && !press.current.wasTooltipOpen
         press.current = null
         if (!isFirstTap) onJump()
       }}

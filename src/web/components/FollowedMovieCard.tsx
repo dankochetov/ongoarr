@@ -1,5 +1,5 @@
 import './FollowedMovieCard.css'
-import { useRef } from 'react'
+import { useEffect, useRef } from 'react'
 import { findRetryBusyJobId, getBusyKey } from '../actions'
 import type { FollowedMovie, Job } from '../api'
 import { getFailedBannerMessage, getRetryLabel, isFailedJobThatNeedsAttention } from '../failed-jobs'
@@ -24,6 +24,9 @@ type FollowedMovieCardProps = {
   busyKeys: ReadonlySet<string>
   /** False on the detail page of the movie, where a link to the same page has no use. The default is true. */
   isTitleLink?: boolean
+  /** The count of the jump whose target is this card, or nothing. The card is highlighted while it has one. */
+  jumpCount?: number | null
+  onFlashEnd?: () => void
   onFindRelease: (movieId: number) => void
   onUnfollow: (movieId: number) => void
   onOpenDetail: (movieId: number) => void
@@ -54,10 +57,27 @@ export function FollowedMovieCard(props: FollowedMovieCardProps) {
   const titleRef = useRef<HTMLHeadingElement>(null)
   const focusHandlers = useFocusFallback(() => titleRef.current)
   const hasFile = movie.file !== null
+  const articleRef = useRef<HTMLElement>(null)
+  const jumpCount = props.jumpCount ?? null
+
+  useEffect(() => {
+    if (jumpCount === null) return
+    const isMotionReduced = matchMedia('(prefers-reduced-motion: reduce)').matches
+    articleRef.current!.scrollIntoView({ block: 'start', behavior: isMotionReduced ? 'instant' : 'smooth' })
+    titleRef.current!.focus({ preventScroll: true })
+  }, [jumpCount])
 
   return (
-    <article className="followed-movie-card" aria-labelledby={titleId} {...focusHandlers}>
-      <Card>
+    <article
+      ref={articleRef}
+      className="followed-movie-card"
+      aria-labelledby={titleId}
+      {...focusHandlers}
+      onAnimationEnd={(event) => {
+        if (event.animationName.startsWith('card-flash')) props.onFlashEnd?.()
+      }}
+    >
+      <Card isFlashing={jumpCount !== null}>
         <div className="followed-movie-card-layout">
           <Poster url={hasRadarrFacts ? props.posterUrl : null} alt={`Poster of ${title}`} size="card" />
           <div className="followed-movie-card-head">

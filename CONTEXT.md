@@ -26,6 +26,10 @@ _Avoid_: Show, subscription, followed topic
 A movie that the owner chose to watch for its first right release. Following ends when a release with known Russian subtitles is imported, or when the owner ends it.
 _Avoid_: Subscription, wanted movie
 
+**Release calendar**:
+The section of the main page that shows on which day a followed episode airs and a followed movie has its digital release. The word "release" alone still means a torrent.
+_Avoid_: Timeline, schedule
+
 **Topic**:
 A release page on a tracker. The topic keeps its id, and its torrent is replaced when new episodes come out.
 _Avoid_: Thread, release page

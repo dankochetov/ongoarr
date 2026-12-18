@@ -171,7 +171,7 @@ You can still replace a watched file by hand. Each preview of a replacement read
 
 ### Checkmarks
 
-The page shows a checkmark on each episode with a file that a Jellyfin user watched. You see it in the season strips of the series cards and of the detail page, and on the timeline. The tooltip of the episode says 'Watched'. Every other episode has no checkmark.
+The page shows a checkmark on each episode with a file that a Jellyfin user watched. You see it in the season strips of the series cards and of the detail page, and in the release calendar. The tooltip of the episode says 'Watched'. Every other episode has no checkmark.
 
 - The service reads Jellyfin for a series only when the answer shows an episode with a file of that series.
 - It reads each series at most one time in 5 minutes, also after a failed read, and it keeps the states in memory.
@@ -207,7 +207,10 @@ The service serves its pages on the port that `PORT` sets (8080 by default). The
 
 The page 'On air' shows followed items only.
 
-- The timeline shows the episodes from seven days before today to seven days after today.
+- The section 'Release calendar' shows on which day a followed episode airs and a followed movie has its digital release. At the start it shows today in the middle column. The box shows as many day columns as fit at a minimum width of 52 px, at most 15. Each column head shows the weekday, the short month name and the day number.
+- You move the days by a drag with the mouse, a swipe, the horizontal scroll of a trackpad, the two round arrow buttons over the box or the Left and Right arrow keys. The arrow buttons show while the pointer is over the calendar or the focus is inside it, and a button at its limit stays hidden. A button or a key moves by 7 days, or by the number of shown columns if that is smaller, and the columns slide to the new place in a short animation. The animation is off when the system asks for reduced motion. The days stop at the first and at the last known date. Every followed series with an episode that has an air time and every followed movie with a digital release date has a lane for every position of the days, also when the lane has no mark in the shown days. The calendar says that no followed episode or movie has a known date only when there is no lane at all. The button 'Today' beside the title shows only while the days are moved, and a reload starts at today.
+- A followed movie with a digital release date has its own lane. Its mark has the text 'Release' and stands on the day that Radarr gives, with no shift by time zone.
+- Followed series and followed movies share one list of lanes. The lanes with an event today or later come first, the soonest next event first. Then come the lanes with only past events, the latest event first. Equal times are sorted by title. Every known event counts, so the order does not change while you move the days.
 - The section 'Followed series' has one card for each followed series. A card has a strip of the episodes of each monitored season. The color of an episode says whether the library has it, whether it is missing or downloading, and whether it has not aired yet. The card also shows the sources, the candidates and the hint.
 - The section 'Followed movies' has one card for each followed movie. A card shows its status line, its file row, its candidates and its hint.
 

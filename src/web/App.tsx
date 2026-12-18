@@ -106,7 +106,7 @@ import type { ReleasePreview, ReleaseSearch, SearchTarget, TitleStoreFailure } f
 import { LIBRARY_PATH, getMovieDetailPath, getSeriesDetailPath } from '../shared/detail-paths'
 import { ON_AIR_PATH, useRoute } from './route'
 import { applyJump, sortByState } from './series-states'
-import type { PageView } from './series-states'
+import type { MovieJump, PageView } from './series-states'
 import { loadIsJellyfinKeyBannerDismissed, saveJellyfinKeyBannerDismissed } from './banner-choice'
 import { loadTheme, saveTheme } from './theme'
 import { useActions } from './use-actions'
@@ -149,6 +149,7 @@ export function App() {
   const [isRetryBusy, setIsRetryBusy] = useState(false)
   const [expandedKeys, setExpandedKeys] = useState<ReadonlySet<string>>(() => new Set())
   const [view, setView] = useState<PageView>({ filter: 'all', jump: null })
+  const [movieJump, setMovieJump] = useState<MovieJump | null>(null)
   const [palette, setPalette] = useState<PaletteState>({ isOpen: false, query: '', targetSeriesId: null })
   const [torrentList, setTorrentList] = useState(NO_TORRENT_LIST)
   const [isActivityOpen, setIsActivityOpen] = useState(false)
@@ -758,6 +759,9 @@ export function App() {
         shownSourceIds={shownSourceIds}
         importedCellKeys={importedCellKeys}
         jump={view.jump}
+        movieJump={movieJump}
+        onJumpToMovie={(movieId) => setMovieJump((current) => ({ movieId, count: (current?.count ?? 0) + 1 }))}
+        onMovieFlashEnd={() => setMovieJump(null)}
         hiddenItems={hiddenItems}
         restoredSource={removals.restoredSource}
         getPosterUrl={getPosterUrl}

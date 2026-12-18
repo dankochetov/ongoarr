@@ -100,7 +100,7 @@ export const AllIcons: Story = {
     </ul>
   ),
   play: async ({ canvas }) => {
-    await expect(canvas.getAllByRole('listitem')).toHaveLength(29)
+    await expect(canvas.getAllByRole('listitem')).toHaveLength(30)
     await expect(window.innerWidth).toBe(767)
   },
 }

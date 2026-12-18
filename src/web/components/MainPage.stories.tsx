@@ -43,6 +43,7 @@ const NO_ANSWER_TEXT = 'The service did not answer. Check that Ongoarr is runnin
 /** Holds the filter, the last jump, the hidden items and the landing cells like the root component of the page. */
 function MainPageStory(props: ComponentProps<typeof MainPage>) {
   const [view, setView] = useState<PageView>({ filter: props.filter, jump: props.jump })
+  const [movieJump, setMovieJump] = useState(props.movieJump)
   const [hiddenItems, setHiddenItems] = useState(props.hiddenItems)
   const [isKeyBannerDismissed, setIsKeyBannerDismissed] = useState(props.isJellyfinKeyBannerDismissed)
   const [importedCellKeys, setImportedCellKeys] = useState(props.importedCellKeys ?? new Set<string>())
@@ -52,6 +53,15 @@ function MainPageStory(props: ComponentProps<typeof MainPage>) {
       {...props}
       filter={view.filter}
       jump={view.jump}
+      movieJump={movieJump}
+      onJumpToMovie={(movieId) => {
+        props.onJumpToMovie(movieId)
+        setMovieJump((current) => ({ movieId, count: (current?.count ?? 0) + 1 }))
+      }}
+      onMovieFlashEnd={() => {
+        props.onMovieFlashEnd()
+        setMovieJump(null)
+      }}
       hiddenItems={hiddenItems}
       isJellyfinKeyBannerDismissed={isKeyBannerDismissed}
       onDismissJellyfinKeyBanner={() => {
@@ -106,6 +116,7 @@ const meta = {
     busyKeys: new Set<string>(),
     shownSourceIds: null,
     jump: null,
+    movieJump: null,
     hiddenItems: getHiddenItems([], 0),
     isJellyfinKeyBannerDismissed: false,
     onDismissJellyfinKeyBanner: fn(),
@@ -124,7 +135,9 @@ const meta = {
     onOpenActivity: fn(),
     onChangeFilter: fn(),
     onJump: fn(),
+    onJumpToMovie: fn(),
     onFlashEnd: fn(),
+    onMovieFlashEnd: fn(),
     onLandingEnd: fn(),
     onCheckNow: fn(),
     onAddSource: fn(),
@@ -190,7 +203,7 @@ const FIRST_LOAD_THAT_FAILS = { state: null, loadStatus: 'failed', errorText: ge
 export const FirstLoad: Story = {
   args: FIRST_LOAD,
   play: async ({ canvas }) => {
-    const timeline = canvas.getByRole('region', { name: 'Two weeks on air' })
+    const timeline = canvas.getByRole('region', { name: 'Release calendar' })
     const list = canvas.getByRole('region', { name: 'Followed series' })
     await expect(timeline).toHaveAttribute('aria-busy', 'true')
     await expect(list).toHaveAttribute('aria-busy', 'true')
@@ -269,7 +282,7 @@ export const NoFollowedSeries: Story = {
   args: { state: { ...STATE_ANSWER, followedSeries: [] } },
   play: async ({ canvas, userEvent, args }) => {
     await expect(canvas.getAllByRole('columnheader')).toHaveLength(16)
-    await expect(canvas.getByText('No followed episode airs in these two weeks.')).toBeVisible()
+    await expect(canvas.getByText('No followed episode or movie has a known date.')).toBeVisible()
     await expect(getFilterTexts(canvas)).toEqual([
       'All series0',
       'Needs attention0',
@@ -306,7 +319,7 @@ export const FailedStateRequestAfterAGoodLoad: Story = {
     const banner = canvas.getByRole('alert')
     await expect(banner).toHaveTextContent('The service answered with status 502.')
     // The banner stands above the first section, and the last data is still on the page.
-    const firstSection = canvas.getByRole('region', { name: 'Two weeks on air' })
+    const firstSection = canvas.getByRole('region', { name: 'Release calendar' })
     await expect(banner.getBoundingClientRect().bottom).toBeLessThanOrEqual(firstSection.getBoundingClientRect().top)
     await expect(canvas.getByRole('heading', { level: 3, name: 'Moonlit Harbor' })).toBeVisible()
     await expect(canvas.queryByRole('button', { name: 'Try again' })).toBeNull()
@@ -338,7 +351,7 @@ export const AFailedProviderRead: Story = {
     const banner = title.closest<HTMLElement>('[role="note"]')!
     await expect(within(banner).getByText('feed.animetosho.net answered with the status 503. Try the search again later.')).toBeVisible()
     // The banner stands above the first section, and the page still shows the followed series.
-    const firstSection = canvas.getByRole('region', { name: 'Two weeks on air' })
+    const firstSection = canvas.getByRole('region', { name: 'Release calendar' })
     await expect(banner.getBoundingClientRect().bottom).toBeLessThanOrEqual(firstSection.getBoundingClientRect().top)
     await expect(canvas.getByRole('heading', { level: 3, name: 'Moonlit Harbor' })).toBeVisible()
   },
@@ -357,7 +370,7 @@ export const NoRecycleBinPath: Story = {
       'In Settings > Media Management, set the path and a cleanup of 14 days.'
     await expect(within(banner).getByText(message)).toBeVisible()
     await expect(within(banner).queryByRole('button', { name: 'Dismiss' })).toBeNull()
-    const firstSection = canvas.getByRole('region', { name: 'Two weeks on air' })
+    const firstSection = canvas.getByRole('region', { name: 'Release calendar' })
     await expect(banner.getBoundingClientRect().bottom).toBeLessThanOrEqual(firstSection.getBoundingClientRect().top)
   },
 }
@@ -476,7 +489,7 @@ export const DismissingTheJellyfinKeyBanner: Story = {
     await expect(canvas.queryByText(JELLYFIN_TITLE)).toBeNull()
     // The focus does not stay on the removed button.
     await expect(document.activeElement).not.toBe(document.body)
-    await expect(canvas.getByRole('region', { name: 'Two weeks on air' })).toBeVisible()
+    await expect(canvas.getByRole('region', { name: 'Release calendar' })).toBeVisible()
   },
 }
 
@@ -581,11 +594,11 @@ export const Filled: Story = {
   play: async ({ canvas, userEvent, args }) => {
     // No drag is over the window, so the page shows no drop overlay.
     await expect(within(document.body).queryByText('Drop to preview')).toBeNull()
-    // The timeline has one lane for each followed series with an episode in the two weeks.
-    const timeline = canvas.getByRole('region', { name: 'Two weeks on air' })
+    // The timeline has one lane for each followed series with an episode that has an air time.
+    const timeline = canvas.getByRole('region', { name: 'Release calendar' })
     const lanes = within(timeline).getAllByRole('rowheader')
-    await expect(lanes.map((lane) => lane.textContent)).toEqual(['Moonlit Harbor', 'Paper Lanterns'])
-    await expect(within(timeline).getByRole('columnheader', { name: 'Today 13' })).toBeVisible()
+    await expect(lanes.map((lane) => lane.textContent)).toEqual(['Paper Lanterns', 'Moonlit Harbor'])
+    await expect(within(timeline).getByRole('columnheader', { name: 'Today Oct 13' })).toBeVisible()
     const list = canvas.getByRole('region', { name: 'Followed series' })
     await expect(within(list).getByRole('list', { name: 'Episode colors' })).toBeVisible()
     await expect(getFilterTexts(canvas)).toEqual([
@@ -888,7 +901,7 @@ export const DatesAndTimesInAnotherLanguage: Story = {
     await expect(card.getByRole('button', { name: 'S00E01, Aired Wed 24 Dec 2025, 12:00. In Sonarr' })).toBeVisible()
     const names = canvas.getAllByRole('button').map((button) => button.getAttribute('aria-label') ?? '')
     await expect(names.filter((name) => /\b(AM|PM|Okt|Dez|Fr\.|Mi\.)/.test(name))).toEqual([])
-    await expect(canvas.getByRole('columnheader', { name: 'Fri 9' })).toBeVisible()
+    await expect(canvas.getByRole('columnheader', { name: 'Fri Oct 9' })).toBeVisible()
     const eventName = 'Paper Lanterns S02E03, Fri 9 Oct, 17:30. Missing'
     await expect(canvas.getByRole('button', { name: eventName })).toBeVisible()
   },
@@ -899,7 +912,7 @@ export const HeadingsAndLandmarks: Story = {
     await expect(canvas.getAllByRole('heading', { level: 1 })).toHaveLength(1)
     await expect(canvas.getByRole('banner')).toContainElement(canvas.getByRole('heading', { level: 1 }))
     const sectionTitles = canvas.getAllByRole('heading', { level: 2 }).map((title) => title.textContent)
-    await expect(sectionTitles).toEqual(['Two weeks on air', 'Followed series'])
+    await expect(sectionTitles).toEqual(['Release calendar', 'Followed series'])
     // The title of each card is h3, and the heading of each sources block is h4.
     const cardTitles = canvas.getAllByRole('heading', { level: 3 }).map((title) => title.textContent)
     await expect(cardTitles).toEqual(['Paper Lanterns', 'Moonlit Harbor', 'Unknown series'])
@@ -908,7 +921,7 @@ export const HeadingsAndLandmarks: Story = {
     await expect(canvas.getAllByRole('heading')).toHaveLength(9)
     // Both sections are inside the main element, and each one is named by its title.
     const main = canvas.getByRole('main')
-    await expect(main).toContainElement(canvas.getByRole('region', { name: 'Two weeks on air' }))
+    await expect(main).toContainElement(canvas.getByRole('region', { name: 'Release calendar' }))
     await expect(main).toContainElement(canvas.getByRole('region', { name: 'Followed series' }))
     const list = canvas.getByRole('region', { name: 'Followed series' })
     await expect(list).toContainElement(canvas.getByRole('group', { name: 'Filter series' }))
@@ -933,7 +946,7 @@ export const WideLayoutAt768: Story = {
     await expect(window.innerWidth).toBe(768)
     const name = canvas.getByRole('heading', { level: 1, name: 'Ongoarr' })
     await expect(name.getBoundingClientRect().width).toBeGreaterThan(1)
-    await expect(canvas.getByRole('region', { name: 'Two weeks on air' }).getBoundingClientRect().left).toBe(24)
+    await expect(canvas.getByRole('region', { name: 'Release calendar' }).getBoundingClientRect().left).toBe(24)
   },
 }
 
@@ -959,7 +972,7 @@ export const NoSidewaysScrollFrom320: Story = {
     await expect(canvas.getAllByText(new RegExp(LONG_NAME)).length).toBeGreaterThan(0)
     await expect(document.documentElement.scrollWidth).toBe(320)
     // Below 768 px the side padding of the page is 16 px, and the gap between the sections is 32 px.
-    const timeline = canvas.getByRole('region', { name: 'Two weeks on air' }).getBoundingClientRect()
+    const timeline = canvas.getByRole('region', { name: 'Release calendar' }).getBoundingClientRect()
     const list = canvas.getByRole('region', { name: 'Followed series' }).getBoundingClientRect()
     await expect([timeline.left, timeline.right]).toEqual([16, 304])
     await expect(list.top - timeline.bottom).toBe(32)
@@ -1399,11 +1412,9 @@ export const TheLineAtTheCurrentTimeMovesWithTheClock: Story = {
     )
   },
   play: async ({ canvas, userEvent }) => {
-    const timeline = canvas.getByRole('region', { name: 'Two weeks on air' })
-    // The line is the one part of the timeline that is hidden from assistive technology.
-    const [line, ...others] = timeline.querySelectorAll('[aria-hidden="true"]')
-    await expect(others).toEqual([])
-    const today = canvas.getByRole('columnheader', { name: 'Today 13' }).getBoundingClientRect()
+    const timeline = canvas.getByRole('region', { name: 'Release calendar' })
+    const line = timeline.querySelector('.timeline-now')
+    const today = canvas.getByRole('columnheader', { name: 'Today Oct 13' }).getBoundingClientRect()
     const getLineCenter = () => line!.getBoundingClientRect().left + 1
     // At 08:00 one third of the day has passed.
     await expect(getLineCenter()).toBeCloseTo(today.left + today.width / 3, 0)
@@ -1419,9 +1430,9 @@ export const FilledAt900: Story = {
   globals: { viewport: { value: 'width900', isRotated: false } },
   play: async ({ canvas }) => {
     await expect(window.innerWidth).toBe(900)
-    const box = canvas.getByRole('group', { name: 'Timeline' })
-    await expect(canvas.getByRole('table').getBoundingClientRect().width).toBe(960)
-    await expect(box.scrollWidth).toBeGreaterThan(box.clientWidth)
+    // The box is 850 px wide inside: (850 px - 184 px of the title column) / 52 px is 12 day columns.
+    await expect(canvas.getAllByRole('columnheader')).toHaveLength(13)
+    await expect(canvas.getByRole('columnheader', { name: 'Today Oct 13' })).toBeVisible()
     await expect(document.documentElement.scrollWidth).toBe(900)
     await expect(getCardTitles(canvas)).toHaveLength(3)
   },
@@ -1431,16 +1442,16 @@ export const Below768: Story = {
   globals: { viewport: { value: 'width767', isRotated: false } },
   play: async ({ canvas }) => {
     await expect(window.innerWidth).toBe(767)
-    const section = canvas.getByRole('region', { name: 'Two weeks on air' }).getBoundingClientRect()
+    const section = canvas.getByRole('region', { name: 'Release calendar' }).getBoundingClientRect()
     await expect([section.left, section.right]).toEqual([16, 751])
-    const box = canvas.getByRole('group', { name: 'Timeline' })
-    await expect(box.scrollWidth).toBeGreaterThan(box.clientWidth)
-    await expect(box.scrollLeft).toBeGreaterThan(0)
-    const today = canvas.getByRole('columnheader', { name: 'Today 13' }).getBoundingClientRect()
-    await expect(today.right).toBeLessThanOrEqual(box.getBoundingClientRect().right)
-    await expect(document.documentElement.scrollWidth).toBe(767)
+    const box = canvas.getByRole('group', { name: 'Release calendar' })
+    // The title column shows only the poster, and the day columns fill the rest of the box.
     const label = canvas.getByRole('rowheader', { name: 'Moonlit Harbor' })
+    await expect(label.getBoundingClientRect().width).toBe(60)
     await expect(label.getBoundingClientRect().left).toBe(box.getBoundingClientRect().left + box.clientLeft)
+    await expect(canvas.getAllByRole('columnheader')).toHaveLength(1 + Math.floor((box.clientWidth - 60) / 52))
+    await expect(canvas.getByRole('columnheader', { name: 'Today Oct 13' })).toBeVisible()
+    await expect(document.documentElement.scrollWidth).toBe(767)
     await expect(within(label).getByRole('presentation')).toBeVisible()
     const card = within(canvas.getByRole('article', { name: 'Moonlit Harbor' }))
     const strip = card.getByRole('group', { name: /^Season 1/ }).getBoundingClientRect()
@@ -1545,7 +1556,7 @@ function getToastStack() {
 }
 
 function getLaneTitles(canvas: StoryCanvas) {
-  const timeline = canvas.getByRole('region', { name: 'Two weeks on air' })
+  const timeline = canvas.getByRole('region', { name: 'Release calendar' })
   return within(timeline)
     .queryAllByRole('rowheader')
     .map((lane) => lane.textContent)
@@ -1578,7 +1589,7 @@ export const AHiddenSeriesIsNotCounted: Story = {
   render: renderWithAnUndoToast(UNFOLLOW_OF_PAPER_LANTERNS),
   play: async ({ canvas }) => {
     await expect(canvas.getByRole('heading', { level: 3, name: 'No followed series yet' })).toBeVisible()
-    await expect(canvas.getByText('No followed episode airs in these two weeks.')).toBeVisible()
+    await expect(canvas.getByText('No followed episode or movie has a known date.')).toBeVisible()
     await expect(getFilterTexts(canvas)[0]).toBe('All series0')
   },
 }
@@ -1594,7 +1605,7 @@ export const ACardThatReturnsWithAJumpGetsTheFocusOnItsTitle: Story = {
     const card = await canvas.findByRole('article', { name: 'Paper Lanterns' })
     await expect(within(card).getByRole('heading', { level: 3 })).toHaveFocus()
     await expect(getCardTitles(canvas)).toEqual(['Paper Lanterns', 'Moonlit Harbor', 'Unknown series'])
-    await expect(getLaneTitles(canvas)).toEqual(['Moonlit Harbor', 'Paper Lanterns'])
+    await expect(getLaneTitles(canvas)).toEqual(['Paper Lanterns', 'Moonlit Harbor'])
     await expect(getFilterTexts(canvas)[0]).toBe('All series3')
   },
 }
@@ -1797,7 +1808,13 @@ export const ALandingEndsWhenTheFilterHidesItsCard: Story = {
 }
 
 const FOLLOWED_MOVIES = [
-  createFollowedMovie({ movieId: 707, title: 'Quiet Orbit', file: ENGLISH_MOVIE_FILE, state: 'waitingForRussian' }),
+  createFollowedMovie({
+    movieId: 707,
+    title: 'Quiet Orbit',
+    digitalRelease: '2026-10-14T00:00:00Z',
+    file: ENGLISH_MOVIE_FILE,
+    state: 'waitingForRussian',
+  }),
   createFollowedMovie({ movieId: 808, title: 'Amber Signal', status: 'announced', digitalRelease: null, searchedAt: null }),
   createFollowedMovie({ movieId: 909, title: 'Copper Bell', file: { ...ENGLISH_MOVIE_FILE, subtitleLevel: 'unseen' }, state: 'subtitlesUnknown' }),
 ]
@@ -1816,10 +1833,41 @@ export const FollowedMoviesBelowTheFollowedSeries: Story = {
     // The movie section has no filter bar. The one filter bar belongs to the series.
     await expect(within(movies).queryByRole('group', { name: 'Filter series' })).toBeNull()
     await expect(canvas.getAllByRole('group', { name: 'Filter series' })).toHaveLength(1)
-    // The timeline shows episodes only.
-    const timeline = canvas.getByRole('region', { name: 'Two weeks on air' })
-    for (const movie of FOLLOWED_MOVIES) await expect(within(timeline).queryByText(movie.title!)).toBeNull()
-    await expect(within(timeline).getAllByText('Moonlit Harbor').length).toBeGreaterThan(0)
+    // The calendar has a lane for each movie with a digital release date. The movie that is out already stands last, and the movie without a date has none.
+    const timeline = canvas.getByRole('region', { name: 'Release calendar' })
+    await expect(within(timeline).getAllByRole('rowheader').map((label) => label.textContent)).toEqual([
+      'Quiet Orbit',
+      'Paper Lanterns',
+      'Moonlit Harbor',
+      'Copper Bell',
+    ])
+  },
+}
+
+export const AJumpFromAMovieMark: Story = {
+  args: { state: { ...STATE_ANSWER, followedMovies: FOLLOWED_MOVIES } },
+  play: async ({ canvas, userEvent, args }) => {
+    const user = await getUser(userEvent)
+
+    await user.click(canvas.getByRole('button', { name: /^Quiet Orbit, release/ }))
+
+    await expect(args.onJumpToMovie).toHaveBeenCalledWith(707)
+    const card = canvas.getByRole('article', { name: 'Quiet Orbit' })
+    await expect(within(card).getByRole('heading', { level: 3 })).toHaveFocus()
+    await waitFor(() => expect(card.getBoundingClientRect().top).toBeLessThan(window.innerHeight - 100))
+    await waitFor(() => expect(findAnimation(card, 'card-flash') ?? findAnimation(card, 'card-flash-without-fade')).toBeDefined())
+  },
+}
+
+export const AnUnfollowedMovieLeavesTheCalendarWithItsCard: Story = {
+  args: {
+    state: { ...STATE_ANSWER, followedMovies: FOLLOWED_MOVIES },
+    hiddenItems: { ...getHiddenItems([], 0), movieIds: new Set([707]) },
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.queryByRole('article', { name: 'Quiet Orbit' })).toBeNull()
+    await expect(canvas.queryByRole('button', { name: /^Quiet Orbit, release/ })).toBeNull()
+    await expect(canvas.queryByRole('rowheader', { name: 'Quiet Orbit' })).toBeNull()
   },
 }
 

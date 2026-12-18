@@ -60,6 +60,9 @@ export function getFilterCounts(list: readonly SeriesWithState[]): Record<Filter
 /** Each jump gets a new count, so a second jump to the same card is a new value. */
 export type Jump = { seriesId: number; count: number }
 
+/** The same for the card of a followed movie. */
+export type MovieJump = { movieId: number; count: number }
+
 export type PageView = { filter: Filter; jump: Jump | null }
 
 /**

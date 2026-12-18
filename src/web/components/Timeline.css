@@ -1,22 +1,81 @@
+/* The arrow buttons lie over the box and do not scroll with it. */
+.timeline-frame {
+  --timeline-head-height: 56px;
+  position: relative;
+}
+
+.timeline-frame .timeline-arrow {
+  position: absolute;
+  /* The middle of the lane area, which stands below the head row. */
+  top: calc(var(--timeline-head-height) + (100% - var(--timeline-head-height)) / 2);
+  z-index: 5;
+  border-color: var(--color-border);
+  border-radius: 50%;
+  background: var(--color-surface-raised);
+  opacity: 0;
+  pointer-events: none;
+  translate: 0 -50%;
+}
+
+.timeline-frame .timeline-arrow-earlier {
+  left: calc(var(--timeline-label-width) + 1px + var(--space-8));
+}
+
+.timeline-frame .timeline-arrow-later {
+  right: var(--space-8);
+}
+
+.timeline-frame:hover .timeline-arrow:not(:disabled),
+.timeline-frame:focus-within .timeline-arrow:not(:disabled) {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* A button at its limit stays hidden, also while the pointer is over the box. */
+.timeline-frame .timeline-arrow:disabled {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/*
+ * The box holds buffer columns on both sides of the shown days. Only the code of the page sets the scroll
+ * position, so a drag moves the columns with the pointer. A vertical swipe still scrolls the page.
+ */
 .timeline-box {
-  overflow-x: auto;
+  overflow-x: hidden;
+  touch-action: pan-y;
+  user-select: none;
+  cursor: grab;
   /* The browser must not scroll a focused event to a place under the label column. */
   scroll-padding-left: var(--timeline-label-width);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-card);
   background: var(--color-surface);
-  scrollbar-width: thin;
+}
+
+.timeline-box[data-dragging],
+.timeline-box[data-dragging] * {
+  cursor: grabbing;
+}
+
+.timeline-box:focus-visible {
+  outline-offset: -2px;
+}
+
+@media (max-width: 767px) {
+  .timeline-frame {
+    /* A lane shows only its poster: 28 px and the padding of 16 px on both sides. */
+    --timeline-label-width: 60px;
+  }
 }
 
 .timeline {
-  --timeline-head-height: 56px;
   position: relative;
-  min-width: 960px;
 }
 
 /* The borders belong to the cells, so that the label column keeps its border while the box scrolls. */
 .timeline table {
-  width: 100%;
+  width: calc(var(--timeline-label-width) + var(--timeline-day-total) * var(--timeline-column-width));
   border-spacing: 0;
   table-layout: fixed;
 }
@@ -40,6 +99,7 @@
 }
 
 .timeline .timeline-label {
+  cursor: default;
   position: sticky;
   left: 0;
   z-index: 3;
@@ -56,12 +116,9 @@
 }
 
 /* The focus ring reaches 4 px beyond an event. The label column would cover it, and the box would cut it. */
-.timeline tbody .timeline-label + td {
-  padding-left: var(--space-4);
-}
-
-.timeline tbody td:last-child:not(.timeline-empty) {
+.timeline tbody td:not(.timeline-empty) {
   padding-right: var(--space-4);
+  padding-left: var(--space-4);
 }
 
 .timeline thead .timeline-label {
@@ -79,10 +136,12 @@
   font-size: var(--font-size-12);
 }
 
-.timeline-day-number {
+.timeline-date {
   display: block;
   font-family: var(--font-monospace);
-  font-size: var(--font-size-14);
+  /* A month name and a day number, for example 'Dec 28', fit into the minimum width of a column at this size. */
+  font-size: var(--font-size-12);
+  white-space: nowrap;
 }
 
 .timeline thead [data-today] span {
@@ -111,15 +170,22 @@
   text-align: center;
 }
 
+/* The cell spans the buffer columns too, so the text stays inside the shown days. */
+.timeline-empty span {
+  display: block;
+  max-width: calc(var(--timeline-column-width) * var(--timeline-day-count));
+  margin: 0 auto;
+}
+
 /*
  * The line starts below the day names and crosses all lanes at the part of the day columns that has passed.
- * The label column covers it.
+ * The label column covers it. The variable holds the place in day columns, counted from the first buffer column.
  */
 .timeline-now {
   position: absolute;
   top: var(--timeline-head-height);
   bottom: 0;
-  left: calc(var(--timeline-label-width) + (100% - var(--timeline-label-width)) * var(--timeline-now));
+  left: calc(var(--timeline-label-width) + var(--timeline-column-width) * var(--timeline-now));
   z-index: 2;
   width: 2px;
   margin-left: -1px;
