@@ -14,6 +14,8 @@ export type LibraryImageKind = 'poster' | 'backdrop'
 
 export const IMAGE_FILE_NAMES: Record<LibraryImageKind, string> = { poster: 'poster-250.jpg', backdrop: 'fanart.jpg' }
 
+const LARGE_POSTER_FILE_NAME = 'poster-500.jpg'
+
 const COMMAND_WAIT = { pauseSeconds: 3, limitSeconds: 30 * 60 }
 
 export type LibraryName = 'Sonarr' | 'Radarr'
@@ -118,6 +120,17 @@ export function createLibraryCalls(library: LibraryAccess, fetchAnswer: typeof f
     return parseLibraryBody(await response.text(), endpoint, library)
   }
 
+  async function getImage(endpoint: string): Promise<Uint8Array<ArrayBuffer> | null> {
+    try {
+      const url = buildLibraryUrl(library.url, endpoint)
+      const init = { method: 'GET', headers: { 'X-Api-Key': library.apiKey } }
+      const response = await fetchWithDeadline(library.name, url, init, IMAGE_DEADLINE_SECONDS)
+      return response.ok ? new Uint8Array(await response.arrayBuffer()) : null
+    } catch {
+      return null
+    }
+  }
+
   return {
     call,
 
@@ -144,15 +157,11 @@ export function createLibraryCalls(library: LibraryAccess, fetchAnswer: typeof f
     },
 
     /** The bytes of an image, or nothing when the library has no such image or does not answer. */
-    async getImage(endpoint: string): Promise<Uint8Array<ArrayBuffer> | null> {
-      try {
-        const url = buildLibraryUrl(library.url, endpoint)
-        const init = { method: 'GET', headers: { 'X-Api-Key': library.apiKey } }
-        const response = await fetchWithDeadline(library.name, url, init, IMAGE_DEADLINE_SECONDS)
-        return response.ok ? new Uint8Array(await response.arrayBuffer()) : null
-      } catch {
-        return null
-      }
+    getImage,
+
+    /** The poster in the width of 500 pixels, or the poster that the page uses when the library has no larger one. */
+    async getLargePoster(itemId: number): Promise<Uint8Array<ArrayBuffer> | null> {
+      return (await getImage(`mediacover/${itemId}/${LARGE_POSTER_FILE_NAME}`)) ?? getImage(`mediacover/${itemId}/${IMAGE_FILE_NAMES.poster}`)
     },
   }
 }

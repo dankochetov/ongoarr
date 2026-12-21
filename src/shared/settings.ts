@@ -52,7 +52,6 @@ export const SETTINGS = [
   { name: 'NOTIFY_NEW_CONTENT', group: 'notifications', label: 'New content', kind: 'switch', default: 'true' },
   { name: 'NOTIFY_FAILED_JOBS', group: 'notifications', label: 'Failed jobs', kind: 'switch', default: 'false' },
   { name: 'NOTIFY_NEW_CANDIDATES', group: 'notifications', label: 'New candidates', kind: 'switch', default: 'false' },
-  { name: 'NOTIFY_CANDIDATE_NAMES', group: 'notifications', label: 'Show full candidate names', kind: 'switch', default: 'false' },
   { name: 'NOTIFY_STALLED_SERIES', group: 'notifications', label: 'Stalled series', kind: 'switch', default: 'false' },
   { name: 'PAGE_URL', group: 'notifications', label: 'Address of this page', kind: 'text', default: '' },
   { name: 'PORT', group: 'readOnly', label: 'Port', kind: 'readOnly', default: '8080' },

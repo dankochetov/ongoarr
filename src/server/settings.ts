@@ -47,7 +47,6 @@ const CONFIG_KEYS: Record<SettingName, keyof Config> = {
   NOTIFY_NEW_CONTENT: 'notifyNewContent',
   NOTIFY_FAILED_JOBS: 'notifyFailedJobs',
   NOTIFY_NEW_CANDIDATES: 'notifyNewCandidates',
-  NOTIFY_CANDIDATE_NAMES: 'notifyCandidateNames',
   NOTIFY_STALLED_SERIES: 'notifyStalledSeries',
   PAGE_URL: 'pageUrl',
   PORT: 'port',

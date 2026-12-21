@@ -213,7 +213,7 @@ export function createSonarrClient(
   fetchAnswer: typeof fetchWithDeadline = fetchWithDeadline,
 ) {
   const access = { name: 'Sonarr', url: config.sonarrUrl, urlVariable: 'SONARR_URL', apiKey: config.sonarrApiKey } as const
-  const { call, getRootFolders, getQualityProfiles, getRecycleBin, runCommand, getImage } = createLibraryCalls(
+  const { call, getRootFolders, getQualityProfiles, getRecycleBin, runCommand, getImage, getLargePoster } = createLibraryCalls(
     access,
     fetchAnswer,
   )
@@ -313,5 +313,8 @@ export function createSonarrClient(
     getImage(seriesId: number, kind: LibraryImageKind): Promise<Uint8Array<ArrayBuffer> | null> {
       return getImage(`mediacover/${seriesId}/${IMAGE_FILE_NAMES[kind]}`)
     },
+
+    /** The poster in a larger size for the card of a notification. */
+    getLargePoster,
   }
 }

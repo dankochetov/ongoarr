@@ -57,6 +57,7 @@ export function createServices(given: GivenServices = {}) {
       updateSeries: failTheCase,
       parse: failTheCase,
       getImage: failTheCase,
+      getLargePoster: failTheCase,
       lookupSeries: failTheCase,
       addSeries: failTheCase,
       getRootFolders: failTheCase,
@@ -80,6 +81,7 @@ export function createServices(given: GivenServices = {}) {
             setMonitored: failTheCase,
             sendImportCheck: failTheCase,
             getImage: failTheCase,
+            getLargePoster: failTheCase,
             ...radarr,
           },
     qbittorrent: {

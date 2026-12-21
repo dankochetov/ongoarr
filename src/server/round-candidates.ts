@@ -1,9 +1,8 @@
-import { loadCandidates, toSeriesRelease } from './candidates'
+import { loadCandidates } from './candidates'
 import type { CandidateItem } from './candidates'
 import type { Db } from './db'
 import { getErrorText } from './errors'
 import type { Services } from './jobs'
-import { compareMovieReleases, compareSeriesReleases, getBrokenRule } from './release-rules'
 import type { Candidate } from './schema'
 
 type Entry = {
@@ -29,16 +28,6 @@ export type RoundCandidates = {
 /** For a read that is no part of a round, such as the search of the owner or a check by hand. */
 export const NO_ROUND_CANDIDATES: RoundCandidates = { add: () => {}, startSearch: () => () => {}, close: () => {} }
 
-function sortBestFirst(item: CandidateItem, candidates: Candidate[]): Candidate[] {
-  if (item.itemKind === 'series') {
-    return candidates.toSorted((first, second) =>
-      compareSeriesReleases(toSeriesRelease(first, [], []), toSeriesRelease(second, [], [])),
-    )
-  }
-  const toSort = ({ facts, seeders }: Candidate) => ({ facts, seeders, brokenRule: getBrokenRule(facts, { isMovie: true, isForItem: true }) })
-  return candidates.toSorted((first, second) => compareMovieReleases(toSort(first), toSort(second)))
-}
-
 export function createRoundCandidates(db: Db, services: Pick<Services, 'sendNotification' | 'log' | 'secrets'>): RoundCandidates {
   const entries = new Map<string, Entry>()
   let isClosed = false
@@ -62,8 +51,7 @@ export function createRoundCandidates(db: Db, services: Pick<Services, 'sendNoti
       const stored = new Map(loadCandidates(db, item).map((candidate) => [candidate.id, candidate]))
       const kept = [...entry.candidates.keys()].flatMap((id) => stored.get(id) ?? [])
       if (kept.length === 0) return
-      const names = sortBestFirst(item, kept).map(({ title }) => title)
-      services.sendNotification({ kind: 'newCandidates', item: { kind: item.itemKind, id: item.itemId }, count: names.length, names })
+      services.sendNotification({ kind: 'newCandidates', item: { kind: item.itemKind, id: item.itemId }, count: kept.length })
     } catch (error) {
       services.log.warning(`The notification for the new candidates of the ${item.itemKind} ${item.itemId} was not built: ${getErrorText(error, services.secrets)}`)
     }

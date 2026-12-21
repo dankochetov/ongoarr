@@ -27,7 +27,7 @@ type CaseOptions = {
   saved?: Record<string, string>
   endAtWait?: number
   libraries?: Pick<GivenServices, 'sonarr' | 'radarr'>
-  /** The call to Telegram. A case that gives none fails when it is called. */
+  /** The call to Telegram. A photo message reaches it with its caption as the text. A case that gives none fails when it is called. */
   postMessage?: PostMessage
   /** The fakes of one build, chosen by the config of that build. */
   clientsFor?: (config: Config) => Pick<GivenServices, 'sonarr' | 'radarr' | 'qbittorrent' | 'jellyfin' | 'providers'>
@@ -73,6 +73,8 @@ function createSettingsCase(environment: Record<string, string>, options: CaseOp
     environment,
     buildClients: countingBuild,
     postMessage: options.postMessage ?? failTheCase,
+    drawCard: () => Promise.resolve(new Uint8Array([1])),
+    postPhoto: ({ token, chatId, caption }) => (options.postMessage ?? failTheCase)({ token, chatId, text: caption }),
     log: fixtureServices.log,
     secrets: hiddenTexts,
     shared: {
@@ -861,7 +863,6 @@ const NEW_CONTENT_NOTIFICATION: NotificationData = {
   episodeIds: [2003],
   codes: ['S02E03'],
   isReplacement: false,
-  releaseName: 'Series S02 1080p',
 }
 
 async function readError(response: Response): Promise<{ status: number; error: string; setting?: string }> {
@@ -997,7 +998,7 @@ test('a message that waits in the queue is dropped when a save turns the main sw
   const { sendNotification } = testCase.runtime.getCurrent().services
 
   sendNotification(NEW_CONTENT_NOTIFICATION)
-  sendNotification({ ...NEW_CONTENT_NOTIFICATION, releaseName: 'Second release' })
+  sendNotification({ ...NEW_CONTENT_NOTIFICATION, episodeIds: [2004], codes: ['S02E04'] })
   await new Promise((resolve) => setTimeout(resolve, 0))
   expect((await testCase.save({ TELEGRAM_ENABLED: 'false' })).status).toBe(200)
   finishCalls[0]!()

@@ -1,19 +1,11 @@
 import { afterEach, expect, test } from 'bun:test'
 import { OwnerError } from './errors'
-import { buildNotificationText, getRequestAddress, postToTelegram } from './notifications'
-import type { FailedJobNotification, NewCandidatesNotification, StalledSeriesNotification } from './notifications'
+import { openTestDatabase } from './db.fixture'
+import type { DrawCard } from './notification-card'
+import { TelegramRefusal, createNotificationSender, getRequestAddress, loadLastNotificationError, postPhotoToTelegram, postToTelegram } from './notifications'
+import type { NotificationData, PostMessage, PostPhoto, TelegramPhoto } from './notifications'
 
 const TOKEN = '123456:invented-bot-token'
-const LINK = 'https://sync.example.test/library/series/101'
-
-const FAILED_NOTIFICATION: FailedJobNotification = {
-  kind: 'failedJobs',
-  item: { kind: 'series', id: 101 },
-  codes: [],
-  failedStep: 'import',
-  failureText: 'Sonarr rejected the file.',
-  releaseName: 'Series S02 1080p',
-}
 
 const realFetch = globalThis.fetch
 afterEach(() => {
@@ -91,33 +83,6 @@ test('a call that takes too long fails with the limit in seconds', async () => {
   expect(await getFailure(() => postToTelegram({ token: TOKEN, chatId: '1', text: 'Hello' }))).toBe('Telegram did not answer within 15 seconds.')
 })
 
-test('a long failure text is cut so that the whole message has at most 4096 characters, and the link stays whole', () => {
-  const text = buildNotificationText({ ...FAILED_NOTIFICATION, failureText: 'x'.repeat(10_000) }, { title: 'Moonlit Harbor', codeText: 'S02E03' }, LINK)
-
-  expect(text.length).toBeLessThanOrEqual(4096)
-  expect(text.endsWith(`Release: Series S02 1080p\n${LINK}`)).toBe(true)
-  expect(text).toContain('The import failed: xxx')
-})
-
-test('the release name is cut after the failure text, and the link stays whole', () => {
-  const text = buildNotificationText(
-    { ...FAILED_NOTIFICATION, failureText: 'x'.repeat(10_000), releaseName: 'r'.repeat(10_000) },
-    { title: 'Moonlit Harbor', codeText: 'S02E03' },
-    LINK,
-  )
-
-  expect(text.length).toBeLessThanOrEqual(4096)
-  expect(text.endsWith(`\n${LINK}`)).toBe(true)
-  expect(text).toContain('Failed job: Moonlit Harbor - S02E03')
-})
-
-test('a cut never leaves half of a character', () => {
-  const text = buildNotificationText({ ...FAILED_NOTIFICATION, failureText: '😀'.repeat(5000) }, { title: null, codeText: null }, null)
-
-  expect(text.length).toBeLessThanOrEqual(4096)
-  expect(text).not.toMatch(/[\ud800-\udbff](?![\udc00-\udfff])/)
-})
-
 test.each([
   ['a plain host', {}, 'http://localhost:8080/api/settings', 'http://localhost:8080'],
   ['the host header', { host: 'ongoarr.example.test' }, 'http://localhost/api/settings', 'http://ongoarr.example.test'],
@@ -141,37 +106,244 @@ test.each([
   expect(getRequestAddress(new Headers(headers), 'http://localhost/api/settings')).toBeNull()
 })
 
-const CANDIDATES_NOTIFICATION: NewCandidatesNotification = { kind: 'newCandidates', item: { kind: 'series', id: 101 }, count: 1, names: [] }
+test('a photo goes to the bot address as a form with the card, the HTML caption and one button', async () => {
+  const calls = stubFetch(() => Response.json({ ok: true, result: {} }))
+  await postPhotoToTelegram({ token: TOKEN, chatId: '-1001234567890', photo: new Uint8Array([1, 2, 3]), caption: '<b>Hello</b>', buttonUrl: 'https://sync.example.test/library/series/101' })
+  expect(calls[0]!.url).toBe(`https://api.telegram.org/bot${TOKEN}/sendPhoto`)
+  const form = calls[0]!.init.body as FormData
+  expect(form.get('chat_id')).toBe('-1001234567890')
+  expect(form.get('caption')).toBe('<b>Hello</b>')
+  expect(form.get('parse_mode')).toBe('HTML')
+  const photo = form.get('photo') as File
+  expect(photo.name).toBe('card.jpg')
+  expect([...new Uint8Array(await photo.arrayBuffer())]).toEqual([1, 2, 3])
+  expect(JSON.parse(String(form.get('reply_markup')))).toEqual({
+    inline_keyboard: [[{ text: 'Open in Ongoarr', url: 'https://sync.example.test/library/series/101' }]],
+  })
+})
+
+test('a photo without an address has no button, and a refusal gives the description of Telegram without the token', async () => {
+  const calls = stubFetch(() => Response.json({ ok: false, description: `Bad Request: bot${TOKEN} cannot send` }, { status: 400 }))
+  const message = await getFailure(() => postPhotoToTelegram({ token: TOKEN, chatId: '1', photo: new Uint8Array([1]), caption: 'x', buttonUrl: null }))
+  expect((calls[0]!.init.body as FormData).has('reply_markup')).toBe(false)
+  expect(message).toStartWith('Telegram refused the message: Bad Request:')
+  expect(message).not.toContain(TOKEN)
+})
+
+const CONFIG = {
+  telegramEnabled: true,
+  telegramBotToken: TOKEN,
+  telegramChatId: '-1001234567890',
+  notifyNewContent: true,
+  notifyFailedJobs: true,
+  notifyNewCandidates: true,
+  notifyStalledSeries: true,
+  pageUrl: 'https://sync.example.test',
+}
+
+type DeliveryParts = {
+  pageUrl?: string
+  postPhoto?: PostPhoto
+  drawCard?: DrawCard
+  post?: PostMessage
+  getLargePoster?: () => Promise<Uint8Array<ArrayBuffer> | null>
+  getImage?: () => Promise<Uint8Array<ArrayBuffer> | null>
+  imageDeadlineMs?: number
+}
+
+function createDeliveryCase(parts: DeliveryParts = {}) {
+  const db = openTestDatabase()
+  const photos: TelegramPhoto[] = []
+  const texts: string[] = []
+  const warnings: string[] = []
+  const drawnWith: { poster: Uint8Array | null; backdrop: Uint8Array | null }[] = []
+  const sender = createNotificationSender({
+    db,
+    getConfig: () => ({ ...CONFIG, pageUrl: parts.pageUrl ?? CONFIG.pageUrl }),
+    getClients: () => ({
+      sonarr: {
+        getSeriesDetails: () => Promise.resolve({ title: 'Moonlit Harbor' } as never),
+        getEpisodes: () => Promise.resolve([1, 2, 3].map((episodeNumber) => ({ id: episodeNumber, seasonNumber: 1, episodeNumber }) as never)),
+        getLargePoster: parts.getLargePoster ?? (() => Promise.resolve(new Uint8Array([7]))),
+        getImage: parts.getImage ?? (() => Promise.reject(new Error('Sonarr is not reachable.'))),
+      },
+      radarr: null,
+    }),
+    log: { info: () => {}, warning: (message) => warnings.push(message), error: () => {} },
+    secrets: [TOKEN],
+    now: () => new Date('2026-12-21T10:00:00Z'),
+    post:
+      parts.post ??
+      ((message) => {
+        texts.push(message.text)
+        return Promise.resolve()
+      }),
+    postPhoto:
+      parts.postPhoto ??
+      ((photo) => {
+        photos.push(photo)
+        return Promise.resolve()
+      }),
+    drawCard:
+      parts.drawCard ??
+      ((_card, images) => {
+        drawnWith.push(images)
+        return Promise.resolve(new Uint8Array([9, 9]))
+      }),
+    ...(parts.imageDeadlineMs === undefined ? {} : { imageDeadlineMs: parts.imageDeadlineMs }),
+  })
+  return { db, sender, photos, texts, warnings, drawnWith }
+}
+
+const NEW_EPISODE: NotificationData = {
+  kind: 'newContent',
+  item: { kind: 'series', id: 101 },
+  episodeIds: [2],
+  codes: ['S01E02'],
+  isReplacement: false,
+}
+
+const LINK = 'https://sync.example.test/library/series/101'
+const CAPTION = '📺 <b>New episode: Moonlit Harbor</b>\n\nEpisode 2 of 3 · Season 1'
+
+test('a notification goes out as a photo with the caption and the button, also when the backdrop is missing', async () => {
+  const { sender, photos, texts, warnings, db } = createDeliveryCase()
+  sender.send(NEW_EPISODE)
+  await sender.whenIdle()
+  expect(texts).toEqual([])
+  expect(photos).toHaveLength(1)
+  expect(photos[0]!.caption).toBe(CAPTION)
+  expect(photos[0]!.buttonUrl).toBe(LINK)
+  expect([...photos[0]!.photo]).toEqual([9, 9])
+  expect(warnings.join('\n')).toContain('no backdrop')
+  expect(loadLastNotificationError(db)).toBeNull()
+})
+
+test('a notification has no button without a page address', async () => {
+  const { sender, photos } = createDeliveryCase({ pageUrl: '' })
+  sender.send(NEW_EPISODE)
+  await sender.whenIdle()
+  expect(photos[0]!.buttonUrl).toBeNull()
+})
+
+test('the poster and the backdrop load at the same time, and a slow image is left out of the card', async () => {
+  const started: string[] = []
+  const { sender, drawnWith, warnings, photos } = createDeliveryCase({
+    imageDeadlineMs: 20,
+    getLargePoster: () => (started.push('poster'), new Promise(() => {})),
+    getImage: () => (started.push('backdrop'), Promise.resolve(new Uint8Array([5]))),
+  })
+  sender.send(NEW_EPISODE)
+  await sender.whenIdle()
+  expect(started).toEqual(['poster', 'backdrop'])
+  expect(drawnWith).toEqual([{ poster: null, backdrop: new Uint8Array([5]) }])
+  expect(warnings.join('\n')).toContain('no poster')
+  expect(photos).toHaveLength(1)
+})
+
+test('a card that cannot be drawn goes out as text, and the last error says so', async () => {
+  const { sender, photos, texts, warnings, db } = createDeliveryCase({ drawCard: () => Promise.reject(new Error(`The drawing library did not load for bot${TOKEN}`)) })
+  sender.send(NEW_EPISODE)
+  await sender.whenIdle()
+  expect(photos).toEqual([])
+  expect(texts).toEqual([`📺 New episode: Moonlit Harbor\n\nEpisode 2 of 3 · Season 1\n${LINK}`])
+  expect(warnings.some((warning) => warning.includes('goes out as text'))).toBe(true)
+  const stored = loadLastNotificationError(db)!
+  expect(stored.text).toBe('The card could not be drawn: Unexpected error: Error: The drawing library did not load for bot[secret]. The notification was sent as text.')
+})
+
+test('a refused photo is sent again without the button and with the link as the last line of the caption', async () => {
+  const sent: TelegramPhoto[] = []
+  const { sender, texts, db } = createDeliveryCase({
+    postPhoto: (photo) => {
+      sent.push(photo)
+      return photo.buttonUrl === null ? Promise.resolve() : Promise.reject(new TelegramRefusal('Telegram refused the message: Bad Request: wrong HTTP URL.'))
+    },
+  })
+  sender.send(NEW_EPISODE)
+  await sender.whenIdle()
+  expect(sent.map(({ buttonUrl }) => buttonUrl)).toEqual([LINK, null])
+  expect(sent[1]!.caption).toBe(`${CAPTION}\n${LINK}`)
+  expect(texts).toEqual([])
+  expect(loadLastNotificationError(db)).toBeNull()
+})
+
+test('the caption with the link stays within the limit of 1024 characters', async () => {
+  const sent: TelegramPhoto[] = []
+  const { sender } = createDeliveryCase({
+    postPhoto: (photo) => (sent.push(photo), photo.buttonUrl === null ? Promise.resolve() : Promise.reject(new TelegramRefusal('Telegram refused the message: Bad Request.'))),
+  })
+  sender.send({ kind: 'failedJobs', item: { kind: 'series', id: 101 }, codes: [], failedStep: 'import', failureText: 'x'.repeat(5000) })
+  await sender.whenIdle()
+  const parsed = sent[1]!.caption.replace(/<\/?b>/g, '')
+  expect(parsed.length).toBeLessThanOrEqual(1024)
+  expect(parsed.endsWith(`\n${LINK}`)).toBe(true)
+})
+
+test('a photo that is refused with and without the button goes out as text, and the last error says so', async () => {
+  const { sender, photos, texts, db } = createDeliveryCase({
+    postPhoto: () => Promise.reject(new TelegramRefusal('Telegram refused the message: Bad Request: PHOTO_INVALID_DIMENSIONS. Check the bot token and the chat id.')),
+  })
+  sender.send(NEW_EPISODE)
+  await sender.whenIdle()
+  expect(photos).toEqual([])
+  expect(texts).toHaveLength(1)
+  expect(loadLastNotificationError(db)!.text).toBe(
+    'The card could not be sent, also without the button: Telegram refused the message: Bad Request: PHOTO_INVALID_DIMENSIONS. Check the bot token and the chat id. The notification was sent as text.',
+  )
+})
+
+test('a text after a card problem does not clear an error, and a later photo clears it', async () => {
+  let isDrawing = false
+  const { sender, db } = createDeliveryCase({ drawCard: () => (isDrawing ? Promise.resolve(new Uint8Array([1])) : Promise.reject(new Error('No card.'))) })
+  sender.send(NEW_EPISODE)
+  await sender.whenIdle()
+  expect(loadLastNotificationError(db)).not.toBeNull()
+  isDrawing = true
+  sender.send(NEW_EPISODE)
+  await sender.whenIdle()
+  expect(loadLastNotificationError(db)).toBeNull()
+})
 
 test.each([
-  [1, 'New candidate: 1'],
-  [5, 'New candidates: 5'],
-])('a message for %i new candidates says how many there are', (count, line) => {
-  const text = buildNotificationText({ ...CANDIDATES_NOTIFICATION, count }, { title: 'Moonlit Harbor', codeText: null }, LINK)
-
-  expect(text).toBe(`Moonlit Harbor\n${line}\n${LINK}`)
+  ['a timeout', new OwnerError('Telegram did not answer within 15 seconds.')],
+  ['a network failure', new OwnerError('Telegram cannot be reached (fetch failed). Check the network of the server.')],
+  ['an answer that is no JSON', new OwnerError('Telegram refused the message: status 502. Check the bot token and the chat id.')],
+])('%s of the photo leads to the text and is not repeated as a photo', async (_name, failure) => {
+  const attempts: (string | null)[] = []
+  const { sender, texts, db } = createDeliveryCase({ postPhoto: (photo) => (attempts.push(photo.buttonUrl), Promise.reject(failure)) })
+  sender.send(NEW_EPISODE)
+  await sender.whenIdle()
+  expect(attempts).toEqual([LINK])
+  expect(texts).toEqual([`📺 New episode: Moonlit Harbor\n\nEpisode 2 of 3 · Season 1\n${LINK}`])
+  expect(loadLastNotificationError(db)!.text).toBe(`The card could not be sent: ${failure.message} The notification was sent as text.`)
 })
 
-test('names that are cut keep the link whole and the count of the rest', () => {
-  const names = ['a', 'b', 'c'].map((letter) => letter.repeat(3000))
-
-  const text = buildNotificationText({ ...CANDIDATES_NOTIFICATION, count: 5, names }, { title: 'Moonlit Harbor', codeText: null }, LINK)
-
-  expect(text.length).toBeLessThanOrEqual(4096)
-  expect(text.endsWith(`and 2 more\n${LINK}`)).toBe(true)
-  expect(text).toContain('- aaa')
-  expect(text).toContain('Moonlit Harbor\nNew candidates: 5')
+test('a real timeout of the photo call leads to the text', async () => {
+  globalThis.fetch = (() => Promise.reject(new DOMException('The operation timed out.', 'TimeoutError'))) as unknown as typeof fetch
+  const { sender, texts, db } = createDeliveryCase({ postPhoto: postPhotoToTelegram })
+  sender.send(NEW_EPISODE)
+  await sender.whenIdle()
+  expect(texts).toHaveLength(1)
+  expect(loadLastNotificationError(db)!.text).toBe('The card could not be sent: Telegram did not answer within 15 seconds. The notification was sent as text.')
 })
 
-const STALLED_NOTIFICATION: StalledSeriesNotification = { kind: 'stalledSeries', item: { kind: 'series', id: 101 }, codes: ['S02E05', 'S02E06'], hasSources: true }
+test('a notification that fails as photo and as text stores the last error without the token', async () => {
+  const { sender, db } = createDeliveryCase({
+    drawCard: () => Promise.reject(new Error(`no card for bot${TOKEN}`)),
+    post: ({ token }) => Promise.reject(new Error(`fetch failed for https://api.telegram.org/bot${token}/sendMessage`)),
+  })
+  sender.send(NEW_EPISODE)
+  await sender.whenIdle()
+  const stored = loadLastNotificationError(db)!
+  expect(stored.text).toContain('[secret]')
+  expect(JSON.stringify(stored)).not.toContain(TOKEN)
+})
 
-test('a stalled series with sources says that no source changed, and a series without sources says so', () => {
-  const details = { title: 'Moonlit Harbor', codeText: null }
-
-  expect(buildNotificationText(STALLED_NOTIFICATION, details, LINK)).toBe(
-    `Stalled series: Moonlit Harbor\nThe series is stalled: an episode that aired more than three days ago is missing, and no source changed in that time.\nMissing: S02E05, S02E06\n${LINK}`,
-  )
-  expect(buildNotificationText({ ...STALLED_NOTIFICATION, codes: [], hasSources: false }, details, null)).toBe(
-    'Stalled series: Moonlit Harbor\nThe series is stalled: an episode that aired more than three days ago is missing, and the series has no sources.',
-  )
+test('a failure text with a secret never reaches the caption', async () => {
+  const { sender, photos } = createDeliveryCase()
+  sender.send({ kind: 'failedJobs', item: { kind: 'series', id: 101 }, codes: ['S01E02'], failedStep: 'import', failureText: `Sonarr said no to ${TOKEN}` })
+  await sender.whenIdle()
+  expect(photos[0]!.caption).toContain('The import failed: Sonarr said no to [secret]')
+  expect(photos[0]!.caption).not.toContain(TOKEN)
 })

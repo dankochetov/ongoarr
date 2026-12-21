@@ -155,7 +155,7 @@ export function createRadarrClient(
   fetchAnswer: typeof fetchWithDeadline = fetchWithDeadline,
 ) {
   const access = { name: 'Radarr', url: config.radarrUrl, urlVariable: 'RADARR_URL', apiKey: config.radarrApiKey } as const
-  const { call, getRootFolders, getQualityProfiles, getRecycleBin, runCommand, getImage } = createLibraryCalls(
+  const { call, getRootFolders, getQualityProfiles, getRecycleBin, runCommand, getImage, getLargePoster } = createLibraryCalls(
     access,
     fetchAnswer,
   )
@@ -221,5 +221,8 @@ export function createRadarrClient(
     getImage(movieId: number, kind: LibraryImageKind): Promise<Uint8Array<ArrayBuffer> | null> {
       return getImage(`mediacover/${movieId}/${IMAGE_FILE_NAMES[kind]}`)
     },
+
+    /** The poster in a larger size for the card of a notification. */
+    getLargePoster,
   }
 }

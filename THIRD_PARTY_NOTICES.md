@@ -13,9 +13,10 @@ Software in the Docker image and in the built web page:
 4. zod 4.6.7 (server). MIT. Copyright (c) 2025 Colin McDonnell.
 5. @viren070/parse-torrent-title 0.9.2 (server). MIT. Copyright (c) 2025 Viren070.
 6. drizzle-orm 0.45.4 (server). Apache-2.0. The license text is in `licenses/Apache-2.0.txt`. The package has no NOTICE file.
-7. The Bun runtime and Alpine Linux, in the base image `oven/bun:1.4.3-alpine`. They keep their own licenses inside the image.
+7. @takumi-rs/core 2.23.2 and its binary packages (server, draws the cards of the Telegram messages). MIT OR Apache-2.0. Ongoarr uses it under the Apache-2.0 text in `licenses/Apache-2.0.txt`. The binary contains the font Geist, which is under the SIL Open Font License 1.1 (see the section Fonts).
+8. The Bun runtime and Alpine Linux, in the base image `oven/bun:1.4.3-alpine`. They keep their own licenses inside the image.
 
-The packages of items 2 to 6 have their license files in `node_modules` of the image, except @hono/zod-validator and drizzle-orm. The web page bundle has no license files, so the MIT license text for items 1 to 5 is below.
+The packages of items 2 to 7 have their license files in `node_modules` of the image, except @hono/zod-validator, drizzle-orm and @takumi-rs/core. The web page bundle has no license files, so the MIT license text for items 1 to 5 is below.
 
 ### MIT license text
 
@@ -27,11 +28,12 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
 ## Fonts
 
-The web page serves these fonts from the packages `@fontsource/*`. The license is the SIL Open Font License 1.1. The license texts are in the page under `/licenses/`.
+The web page serves these fonts from the packages `@fontsource/*`. The server reads the files of Onest from the same package to draw the cards of the Telegram messages. The license is the SIL Open Font License 1.1. The license texts are in the page under `/licenses/`, and the package `@fontsource/onest` holds its own in the image.
 
 1. JetBrains Mono. Copyright 2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono).
 2. Onest. Copyright 2021 The Onest Project Authors (https://github.com/simpals/onest).
 3. Unbounded. Copyright 2022 The Unbounded Project Authors (https://github.com/googlefonts/unbounded).
+4. Geist, inside the binary of @takumi-rs/core. Copyright (c) 2023 Vercel, in collaboration with basement.studio. The license text is in `licenses/OFL-1.1.txt`.
 
 ## Data and ported texts
 

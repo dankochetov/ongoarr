@@ -176,7 +176,7 @@ function buildJobEndNotification(job: Job, result: JobResult, message: string): 
   const item: NotifiedItem = job.movieId === null ? { kind: 'series', id: job.seriesId! } : { kind: 'movie', id: job.movieId }
   const { codes, episodeIds } = parseJob(job)
   if (result.state === 'failed') {
-    return { kind: 'failedJobs', item, codes, failedStep: result.failedStep, failureText: message, releaseName: job.name }
+    return { kind: 'failedJobs', item, codes, failedStep: result.failedStep, failureText: message }
   }
   return {
     kind: 'newContent',
@@ -184,7 +184,6 @@ function buildJobEndNotification(job: Job, result: JobResult, message: string): 
     episodeIds: result.importedEpisodeIds ?? episodeIds,
     codes,
     isReplacement: job.isReplacement,
-    releaseName: job.name,
   }
 }
 

@@ -38,7 +38,6 @@ test('only the three secrets are required, and every other variable has its defa
     notifyNewContent: true,
     notifyFailedJobs: false,
     notifyNewCandidates: false,
-    notifyCandidateNames: false,
     notifyStalledSeries: false,
     pageUrl: '',
     dbPath: '/data/ongoarr.db',
@@ -73,7 +72,6 @@ test('every variable is read under its name', () => {
     NOTIFY_NEW_CONTENT: 'false',
     NOTIFY_FAILED_JOBS: 'true',
     NOTIFY_NEW_CANDIDATES: 'true',
-    NOTIFY_CANDIDATE_NAMES: 'true',
     NOTIFY_STALLED_SERIES: 'true',
     PAGE_URL: 'https://sync.example.test/',
     DB_PATH: '/tmp/test.db',
@@ -108,7 +106,6 @@ test('every variable is read under its name', () => {
     notifyNewContent: false,
     notifyFailedJobs: true,
     notifyNewCandidates: true,
-    notifyCandidateNames: true,
     notifyStalledSeries: true,
     pageUrl: 'https://sync.example.test',
     dbPath: '/tmp/test.db',
@@ -296,7 +293,7 @@ test('a wrong value of the environment still stops the start', () => {
 })
 
 test.each(['yes', 'TRUE', '1', 'on'])('the switch value "%s" stops the start and names the variable', (value) => {
-  for (const name of ['TELEGRAM_ENABLED', 'NOTIFY_NEW_CONTENT', 'NOTIFY_FAILED_JOBS', 'NOTIFY_NEW_CANDIDATES', 'NOTIFY_CANDIDATE_NAMES', 'NOTIFY_STALLED_SERIES']) {
+  for (const name of ['TELEGRAM_ENABLED', 'NOTIFY_NEW_CONTENT', 'NOTIFY_FAILED_JOBS', 'NOTIFY_NEW_CANDIDATES', 'NOTIFY_STALLED_SERIES']) {
     expect(() => readConfig({ ...requiredVariables, [name]: value })).toThrow(`${name} must be true or false, but it is "${value}".`)
   }
 })
@@ -304,10 +301,9 @@ test.each(['yes', 'TRUE', '1', 'on'])('the switch value "%s" stops the start and
 test('an empty switch in the environment means its default', () => {
   const config = readConfig({ ...requiredVariables, TELEGRAM_ENABLED: '', NOTIFY_NEW_CONTENT: '  ', NOTIFY_FAILED_JOBS: '' })
 
-  expect([config.telegramEnabled, config.notifyNewContent, config.notifyFailedJobs, config.notifyNewCandidates, config.notifyCandidateNames, config.notifyStalledSeries]).toEqual([
+  expect([config.telegramEnabled, config.notifyNewContent, config.notifyFailedJobs, config.notifyNewCandidates, config.notifyStalledSeries]).toEqual([
     false,
     true,
-    false,
     false,
     false,
     false,

@@ -1148,7 +1148,6 @@ const NOTIFICATION_CONFIG = {
   notifyNewContent: true,
   notifyFailedJobs: true,
   notifyNewCandidates: false,
-  notifyCandidateNames: false,
   notifyStalledSeries: false,
   pageUrl: PAGE_ADDRESS,
 }
@@ -1166,9 +1165,15 @@ function createNotifyingCase({ jobs, config = {}, post, given = {} }: NotifyingC
   const { services, logEntries } = createJobServices({
     qbittorrent: { getTorrent: () => Promise.resolve(createListedTorrent()) },
     ...given,
-    sonarr: { getSeriesDetails: () => Promise.resolve(SERIES_TITLE), getEpisodes: () => Promise.resolve(SEASON_TWO), ...given.sonarr },
+    sonarr: {
+      getSeriesDetails: () => Promise.resolve(SERIES_TITLE),
+      getEpisodes: () => Promise.resolve(SEASON_TWO),
+      getLargePoster: () => Promise.resolve(null),
+      getImage: () => Promise.resolve(null),
+      ...given.sonarr,
+    },
   })
-  const sent: { chatId: string; text: string }[] = []
+  const sent: { chatId: string; text: string; buttonUrl: string | null }[] = []
   const sender = createNotificationSender({
     db,
     getConfig: () => ({ ...NOTIFICATION_CONFIG, ...config }),
@@ -1179,9 +1184,15 @@ function createNotifyingCase({ jobs, config = {}, post, given = {} }: NotifyingC
     post:
       post ??
       ((message) => {
-        sent.push({ chatId: message.chatId, text: message.text })
+        sent.push({ chatId: message.chatId, text: message.text, buttonUrl: null })
         return Promise.resolve()
       }),
+    drawCard: () => Promise.resolve(new Uint8Array([1])),
+    postPhoto: (photo) => {
+      if (post !== undefined) return post({ token: photo.token, chatId: photo.chatId, text: photo.caption })
+      sent.push({ chatId: photo.chatId, text: photo.caption, buttonUrl: photo.buttonUrl })
+      return Promise.resolve()
+    },
   })
   services.sendNotification = sender.send
   return { db, services, sender, sent, logEntries }
@@ -1189,7 +1200,7 @@ function createNotifyingCase({ jobs, config = {}, post, given = {} }: NotifyingC
 
 const SEASON_PACK_JOB = { id: 4, state: 'downloading' as const, episodeIds: SEASON_TWO.map((episode) => episode.id) }
 
-test('a season pack sends one message with the range of its episodes, the release name and the link', async () => {
+test('a season pack sends one message with the range of its episodes, the episode count of the season and the link button', async () => {
   const { db, services, sender, sent } = createNotifyingCase({ jobs: [createJob(SEASON_PACK_JOB)] })
 
   await advanceJobs(db, services)
@@ -1198,7 +1209,8 @@ test('a season pack sends one message with the range of its episodes, the releas
   expect(sent).toEqual([
     {
       chatId: '-1001234567890',
-      text: 'New content: Moonlit Harbor - S02E01-E12\nRelease: Series S02 1080p\nhttps://sync.example.test/library/series/101',
+      text: '📺 <b>New episodes: Moonlit Harbor</b>\n\nEpisodes 1-12 of 12 · Season 2',
+      buttonUrl: 'https://sync.example.test/library/series/101',
     },
   ])
 })
@@ -1216,10 +1228,10 @@ test('the codes are the episodes that the import delivered, and not all files of
   await advanceJobs(db, services)
   await sender.whenIdle()
 
-  expect(sent.map(({ text }) => text.split('\n')[0])).toEqual(['New content: Moonlit Harbor - S02E01-E02'])
+  expect(sent.map(({ text }) => text)).toEqual(['📺 <b>New episodes: Moonlit Harbor</b>\n\nEpisodes 1-2 of 12 · Season 2'])
 })
 
-test('a movie sends the word movie, and its link opens the detail page of the movie', async () => {
+test('a movie sends its title, and the button opens the detail page of the movie', async () => {
   const filesInOrder = [null, MOVIE_FILE]
   const { db, services, sender, sent } = createNotifyingCase({
     jobs: [createJob(MOVIE_JOB_FIELDS)],
@@ -1236,8 +1248,8 @@ test('a movie sends the word movie, and its link opens the detail page of the mo
   await advanceJobs(db, services)
   await sender.whenIdle()
 
-  expect(sent.map(({ text }) => text)).toEqual([
-    'New content: Quiet Orbit - movie\nRelease: Series S02 1080p\nhttps://sync.example.test/library/movies/707',
+  expect(sent).toEqual([
+    { chatId: '-1001234567890', text: '🎬 <b>Release: Quiet Orbit</b>', buttonUrl: 'https://sync.example.test/library/movies/707' },
   ])
 })
 
@@ -1248,7 +1260,6 @@ test('a replacement says that the file was replaced, also for a download that th
     given: {
       sonarr: {
         getEpisodesByIds: () => Promise.resolve([createEpisode(2, 3, { hasFile: true, episodeFileId: 50 + readCount++ })]),
-        getEpisodes: () => Promise.resolve([createEpisode(2, 3, { hasFile: true })]),
       },
     },
   })
@@ -1257,11 +1268,11 @@ test('a replacement says that the file was replaced, also for a download that th
   await sender.whenIdle()
 
   expect(sent.map(({ text }) => text)).toEqual([
-    'New content: Moonlit Harbor - S02E03\nThe file was replaced.\nRelease: Series S02 1080p\nhttps://sync.example.test/library/series/101',
+    '📺 <b>New episode: Moonlit Harbor</b>\n\nEpisode 3 of 12 · Season 2\nThe file was replaced.',
   ])
 })
 
-test('a job that fails sends the title, the codes, the failed step, the failure text and the release name', async () => {
+test('a job that fails sends the title, the failed step, the failure text and the episodes', async () => {
   const { db, services, sender, sent } = createNotifyingCase({
     jobs: [createJob({ id: 4, state: 'downloading', episodeIds: [2003] })],
     given: { qbittorrent: { getTorrent: () => Promise.resolve(null) } },
@@ -1271,7 +1282,7 @@ test('a job that fails sends the title, the codes, the failed step, the failure 
   await sender.whenIdle()
 
   expect(sent.map(({ text }) => text)).toEqual([
-    'Failed job: Moonlit Harbor - S02E03\nThe download failed: The torrent was removed from qBittorrent.\nRelease: Series S02 1080p\nhttps://sync.example.test/library/series/101',
+    '❌ <b>Failed job: Moonlit Harbor</b>\n\nThe download failed: The torrent was removed from qBittorrent.\nAffected: Episode 3, season 2',
   ])
 })
 
@@ -1326,7 +1337,7 @@ test('a kind that is off sends nothing, and the other kind still sends', async (
   await advanceJobs(db, services)
   await sender.whenIdle()
 
-  expect(sent.map(({ text }) => text.split('\n')[0])).toEqual(['Failed job: Moonlit Harbor - S02E04'])
+  expect(sent.map(({ text }) => text.split('\n')[0])).toEqual(['❌ <b>Failed job: Moonlit Harbor</b>'])
 })
 
 test('the failed jobs kind that is off sends nothing for a failed job', async () => {
@@ -1357,7 +1368,7 @@ test('with the main switch off nothing is sent, and the service keeps nothing fo
   expect(logEntries.map(({ level }) => level)).toEqual(['info'])
 })
 
-test('a message has no link when no address is known, and uses the address of the last browser when the setting is empty', async () => {
+test('a message has no button when no address is known, and uses the address of the last browser when the setting is empty', async () => {
   const withoutAddress = createNotifyingCase({ jobs: [createJob({ id: 4, state: 'downloading' })], config: { pageUrl: '' } })
   await advanceJobs(withoutAddress.db, withoutAddress.services)
   await withoutAddress.sender.whenIdle()
@@ -1372,12 +1383,12 @@ test('a message has no link when no address is known, and uses the address of th
   await advanceJobs(withSetting.db, withSetting.services)
   await withSetting.sender.whenIdle()
 
-  expect(withoutAddress.sent[0]!.text).toBe('New content: Moonlit Harbor - S02E03\nRelease: Series S02 1080p')
-  expect(withBrowserAddress.sent[0]!.text.split('\n').at(-1)).toBe('http://ongoarr.example.test/library/series/101')
-  expect(withSetting.sent[0]!.text.split('\n').at(-1)).toBe('https://sync.example.test/library/series/101')
+  expect(withoutAddress.sent[0]!.buttonUrl).toBeNull()
+  expect(withBrowserAddress.sent[0]!.buttonUrl).toBe('http://ongoarr.example.test/library/series/101')
+  expect(withSetting.sent[0]!.buttonUrl).toBe('https://sync.example.test/library/series/101')
 })
 
-test('a message still goes out with the release name when Sonarr cannot give the title', async () => {
+test('a message still goes out when Sonarr cannot give the title', async () => {
   const { db, services, sender, sent } = createNotifyingCase({
     jobs: [createJob({ id: 4, state: 'downloading', episodeIds: [2003] })],
     given: { sonarr: { getSeriesDetails: () => Promise.reject(new OwnerError('Sonarr cannot be reached.')) } },
@@ -1387,7 +1398,7 @@ test('a message still goes out with the release name when Sonarr cannot give the
   await sender.whenIdle()
 
   expect(sent.map(({ text }) => text)).toEqual([
-    'New content: S02E03\nRelease: Series S02 1080p\nhttps://sync.example.test/library/series/101',
+    '📺 <b>New episode</b>\n\nEpisode 3 of 12 · Season 2',
   ])
 })
 
@@ -1416,7 +1427,7 @@ test('a call that fails goes to the log and is stored without the token, and a l
   expect(logEntries.filter(({ level }) => level === 'error')).toHaveLength(2)
 
   isFailing = false
-  services.sendNotification({ kind: 'newContent', item: { kind: 'series', id: 101 }, episodeIds: [2003], codes: [], isReplacement: false, releaseName: null })
+  services.sendNotification({ kind: 'newContent', item: { kind: 'series', id: 101 }, episodeIds: [2003], codes: [], isReplacement: false })
   await sender.whenIdle()
 
   expect(loadLastNotificationError(db)).toBeNull()
@@ -1428,7 +1439,7 @@ test('a slow call does not hold up the next job, and the messages go out in the 
   const post: PostMessage = ({ text }) =>
     new Promise((resolve) => {
       releases.push(() => {
-        sent.push(text.split('\n')[0]!)
+        sent.push(text.split('\n').at(-1)!)
         resolve()
       })
     })
@@ -1448,7 +1459,7 @@ test('a slow call does not hold up the next job, and the messages go out in the 
   expect(releases).toHaveLength(2)
   releases[1]!()
   await sender.whenIdle()
-  expect(sent).toEqual(['New content: Moonlit Harbor - S02E03', 'New content: Moonlit Harbor - S02E04'])
+  expect(sent).toEqual(['Episode 3 of 12 · Season 2', 'Episode 4 of 12 · Season 2'])
 })
 
 const MOONLIT_NAME = 'Лунная гавань / Moonlit Harbor'
@@ -1570,8 +1581,10 @@ async function runCandidateRound(db: Db, { provider, config = {}, releaseSearche
     log: services.log,
     secrets: [...services.secrets, BOT_TOKEN],
     now: services.now,
-    post: (message) => {
-      sent.push(message.text)
+    post: failTheCase,
+    drawCard: () => Promise.resolve(new Uint8Array([1])),
+    postPhoto: (photo) => {
+      sent.push(photo.caption)
       return Promise.resolve()
     },
   })
@@ -1596,7 +1609,6 @@ async function runCandidateRound(db: Db, { provider, config = {}, releaseSearche
   return { sent, settle, logEntries }
 }
 
-const MOONLIT_LINK = 'https://sync.example.test/library/series/101'
 
 test('a round sends one message for the candidates of a series from the forum feed and from the daily search', async () => {
   const db = openTestDatabase({ followedSeriesIds: [101] })
@@ -1608,7 +1620,7 @@ test('a round sends one message for the candidates of a series from the forum fe
 
   const { sent } = await runCandidateRound(db, { provider, config: CANDIDATES_ON })
 
-  expect(sent).toEqual([`Moonlit Harbor\nNew candidates: 3\n${MOONLIT_LINK}`])
+  expect(sent).toEqual(['🔎 <b>New candidates: Moonlit Harbor</b>\n\n3 new candidates. Pick one on the page.'])
 })
 
 test('a movie sends the title, the word movie and the link of its detail page', async () => {
@@ -1618,38 +1630,7 @@ test('a movie sends the title, the word movie and the link of its detail page', 
 
   const { sent } = await runCandidateRound(db, { provider, config: CANDIDATES_ON })
 
-  expect(sent).toEqual(['Quiet Orbit - movie\nNew candidates: 2\nhttps://sync.example.test/library/movies/707'])
-})
-
-test('with the names switch on, the message names the first three candidates, the best first, and counts the rest', async () => {
-  const db = openTestDatabase()
-  saveMovieFollowing(db, 707, '2026-10-01T00:00:00+00:00')
-  const provider = createMovieProvider(() =>
-    Promise.resolve([720, 2160, 480, 1080, 576].map((resolution, index) => createMovieRow(990001 + index, resolution))),
-  )
-
-  const { sent } = await runCandidateRound(db, { provider, config: { ...CANDIDATES_ON, notifyCandidateNames: true } })
-
-  expect(sent).toEqual([
-    [
-      'Quiet Orbit - movie',
-      'New candidates: 5',
-      '- Тихая орбита / Quiet Orbit / 2026 / СТ / WEB-DL (2160p)',
-      '- Тихая орбита / Quiet Orbit / 2026 / СТ / WEB-DL (1080p)',
-      '- Тихая орбита / Quiet Orbit / 2026 / СТ / WEB-DL (720p)',
-      'and 2 more',
-      'https://sync.example.test/library/movies/707',
-    ].join('\n'),
-  ])
-})
-
-test('one new candidate sends its name without a count of the rest', async () => {
-  const db = openTestDatabase({ followedSeriesIds: [101] })
-  const provider = createCandidateProvider({ feed: [createSeriesRow(FIRST_FEED_ROW)] })
-
-  const { sent } = await runCandidateRound(db, { provider, config: { ...CANDIDATES_ON, notifyCandidateNames: true } })
-
-  expect(sent).toEqual([`Moonlit Harbor\nNew candidate: 1\n- ${createSeriesRow(FIRST_FEED_ROW).title}\n${MOONLIT_LINK}`])
+  expect(sent).toEqual(['🔎 <b>New candidates: Quiet Orbit</b>\n\n2 new candidates. Pick one on the page.'])
 })
 
 test('a candidate that a later round finds again sends nothing, and a new one counts alone', async () => {
@@ -1665,7 +1646,7 @@ test('a candidate that a later round finds again sends nothing, and a new one co
 
   expect(firstRound.sent).toHaveLength(1)
   expect(secondRound.sent).toEqual([])
-  expect(thirdRound.sent).toEqual([`Moonlit Harbor\nNew candidate: 1\n${MOONLIT_LINK}`])
+  expect(thirdRound.sent).toEqual(['🔎 <b>New candidates: Moonlit Harbor</b>\n\n1 new candidate. Pick it on the page.'])
 })
 
 test('candidates that existed before the kind was turned on send nothing', async () => {
@@ -1720,12 +1701,12 @@ test('a daily search that ends after the round sends its message when it has sav
 
   const round = await runCandidateRound(db, { provider, config: CANDIDATES_ON })
 
-  expect(round.sent).toEqual(['Other Show\nNew candidate: 1\nhttps://sync.example.test/library/series/102'])
+  expect(round.sent).toEqual(['🔎 <b>New candidates: Other Show</b>\n\n1 new candidate. Pick it on the page.'])
   giveRows([createSeriesRow(640002)])
   await round.settle()
   expect(round.sent).toEqual([
-    'Other Show\nNew candidate: 1\nhttps://sync.example.test/library/series/102',
-    `Moonlit Harbor\nNew candidates: 2\n${MOONLIT_LINK}`,
+    '🔎 <b>New candidates: Other Show</b>\n\n1 new candidate. Pick it on the page.',
+    '🔎 <b>New candidates: Moonlit Harbor</b>\n\n2 new candidates. Pick one on the page.',
   ])
 })
 
@@ -1739,7 +1720,7 @@ test('a message leaves out a candidate that the owner dismissed while the search
   giveRows([createSeriesRow(640002)])
   await round.settle()
 
-  expect(round.sent).toEqual([`Moonlit Harbor\nNew candidate: 1\n${MOONLIT_LINK}`])
+  expect(round.sent).toEqual(['🔎 <b>New candidates: Moonlit Harbor</b>\n\n1 new candidate. Pick it on the page.'])
 })
 
 test('a message sends nothing when the owner dismissed every new candidate before the search ended', async () => {
@@ -1768,7 +1749,7 @@ test('a daily search that fails does not lose the candidates that the feed found
 
   const { sent } = await runCandidateRound(db, { provider, config: CANDIDATES_ON, releaseSearches: FAILING_SEARCHES })
 
-  expect(sent).toEqual([`Moonlit Harbor\nNew candidates: 2\n${MOONLIT_LINK}`])
+  expect(sent).toEqual(['🔎 <b>New candidates: Moonlit Harbor</b>\n\n2 new candidates. Pick one on the page.'])
 })
 
 test('a daily read of a movie that fails sends nothing and is not marked as the first read that is done', async () => {
@@ -1800,8 +1781,10 @@ test('a search that the owner skips stores its candidates and sends nothing', as
     log: services.log,
     secrets: [BOT_TOKEN],
     now: services.now,
-    post: (message) => {
-      sent.push(message.text)
+    post: failTheCase,
+    drawCard: () => Promise.resolve(new Uint8Array([1])),
+    postPhoto: (photo) => {
+      sent.push(photo.caption)
       return Promise.resolve()
     },
   })
@@ -1830,7 +1813,7 @@ test('a search that the owner skips stores its candidates and sends nothing', as
 })
 
 const STALLED_ON = { notifyStalledSeries: true }
-const STALLED_TEXT = `Stalled series: Moonlit Harbor\nThe series is stalled: an episode that aired more than three days ago is missing, and the series has no sources.\nMissing: S02E05\n${MOONLIT_LINK}`
+const STALLED_TEXT = '⚠️ <b>Stalled series: Moonlit Harbor</b>\n\nEpisode 5 of season 2 is missing. It aired more than three days ago, and the series has no sources.'
 const NO_PROVIDER_ROWS = createCandidateProvider({})
 /** The missing episode of the series 101 has a file, so the series is not stalled. */
 const RECOVERED_EPISODES = { ...CANDIDATE_EPISODES, 101: CANDIDATE_EPISODES[101]!.map((episode) => ({ ...episode, hasFile: true })) }

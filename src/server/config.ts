@@ -39,7 +39,6 @@ export type Config = {
   notifyNewContent: boolean
   notifyFailedJobs: boolean
   notifyNewCandidates: boolean
-  notifyCandidateNames: boolean
   notifyStalledSeries: boolean
   pageUrl: string
   dbPath: string
@@ -256,7 +255,6 @@ export function readConfig(env: Environment, saved: SavedSettings = {}): Config 
     notifyNewContent: readSwitch(input, 'NOTIFY_NEW_CONTENT'),
     notifyFailedJobs: readSwitch(input, 'NOTIFY_FAILED_JOBS'),
     notifyNewCandidates: readSwitch(input, 'NOTIFY_NEW_CANDIDATES'),
-    notifyCandidateNames: readSwitch(input, 'NOTIFY_CANDIDATE_NAMES'),
     notifyStalledSeries: readSwitch(input, 'NOTIFY_STALLED_SERIES'),
     pageUrl: readPageUrl(input),
     dbPath: env.DB_PATH ?? getDefault('DB_PATH'),

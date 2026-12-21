@@ -5,10 +5,12 @@ import type { Config, Environment } from './config'
 import { followMonitoredMoviesOnFirstStart } from './db'
 import type { Db } from './db'
 import { createRefusingClient } from './errors'
-import { createNotificationSender, postToTelegram, sendTestMessage } from './notifications'
+import { drawCard as drawCardWithTakumi } from './notification-card'
+import type { DrawCard } from './notification-card'
+import { createNotificationSender, postPhotoToTelegram, postToTelegram, sendTestMessage } from './notifications'
 import type { KeptPreviews } from './preview'
 import { isServiceChanged } from './settings'
-import type { PostMessage } from './notifications'
+import type { PostMessage, PostPhoto } from './notifications'
 import type { Services } from './jobs'
 import type { Log } from './log'
 import type { ReleaseSearches } from './release-search'
@@ -39,6 +41,8 @@ type RuntimeParts = {
   /** The list that the log reads. The runtime adds the secrets of each new config to it and removes none. */
   secrets: string[]
   postMessage?: PostMessage
+  postPhoto?: PostPhoto
+  drawCard?: DrawCard
 }
 
 /**
@@ -46,7 +50,7 @@ type RuntimeParts = {
  * release searches stay while no Jackett setting changed. The kept previews and the notification sender stay always.
  */
 export function createRuntime(parts: RuntimeParts) {
-  const { db, environment, buildClients, shared, log, secrets, postMessage = postToTelegram } = parts
+  const { db, environment, buildClients, shared, log, secrets, postMessage = postToTelegram, postPhoto = postPhotoToTelegram, drawCard = drawCardWithTakumi } = parts
   let nextRoundTime: Date | null = null
   const keptPreviews: KeptPreviews = new Map()
   const notifications = createNotificationSender({
@@ -57,6 +61,8 @@ export function createRuntime(parts: RuntimeParts) {
     secrets,
     now: shared.now,
     post: postMessage,
+    postPhoto,
+    drawCard,
   })
 
   function addSecrets(config: Config) {

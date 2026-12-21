@@ -958,27 +958,21 @@ export const NotificationsAreOffAndOnlyTheMainSwitchShows: Story = {
   },
 }
 
-export const TheSwitchesOfNewCandidatesAndStalledSeriesAreOffAndTheNamesSwitchStandsDirectlyAfterTheKind: Story = {
+export const TheSwitchesOfNewCandidatesAndStalledSeriesAreOff: Story = {
   args: { edits: { TELEGRAM_ENABLED: 'true' } },
   play: async ({ canvas, userEvent, args }) => {
     await findOpenDialog(canvas, 'Settings')
     const user = await getUser(userEvent)
     const group = getNotifications(canvas)
     const kind = group.getByRole('switch', { name: 'New candidates' })
-    const names = group.getByRole('switch', { name: 'Show full candidate names' })
 
     await expect(kind).not.toBeChecked()
-    await expect(names).not.toBeChecked()
     const switches = group.getAllByRole('switch')
-    await expect(switches.indexOf(names)).toBe(switches.indexOf(kind) + 1)
-    await expect(group.getByText("Belongs to 'New candidates'. Adds the names of the first three candidates to its message.")).toBeVisible()
     await user.click(kind)
     await expect(args.onEdit).toHaveBeenLastCalledWith('NOTIFY_NEW_CANDIDATES', 'true')
-    await user.click(names)
-    await expect(args.onEdit).toHaveBeenLastCalledWith('NOTIFY_CANDIDATE_NAMES', 'true')
     const stalled = group.getByRole('switch', { name: 'Stalled series' })
     await expect(stalled).not.toBeChecked()
-    await expect(group.getAllByRole('switch').indexOf(stalled)).toBe(switches.indexOf(names) + 1)
+    await expect(group.getAllByRole('switch').indexOf(stalled)).toBe(switches.indexOf(kind) + 1)
     await user.click(stalled)
     await expect(args.onEdit).toHaveBeenLastCalledWith('NOTIFY_STALLED_SERIES', 'true')
   },

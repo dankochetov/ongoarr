@@ -1,7 +1,9 @@
 import { eq } from 'drizzle-orm'
 import { getMovieDetailPath, getSeriesDetailPath } from '../shared/detail-paths'
-import { formatCodeList, formatEpisodeCode } from '../shared/episodes'
 import type { ConnectionTestResult } from '../shared/settings'
+import type { DrawCard } from './notification-card'
+import { buildCaptionHtml, buildNotificationContent, buildPlainText, escapeHtml } from './notification-content'
+import type { NotificationFacts } from './notification-content'
 import { getNotificationProblem } from './config'
 import type { Config } from './config'
 import type { Db } from './db'
@@ -15,8 +17,7 @@ import type { SonarrClient } from './sonarr'
 import { toStoredTime } from './time'
 
 const TELEGRAM_DEADLINE_SECONDS = 15
-const MAX_TEXT_LENGTH = 4096
-const MAX_SHOWN_NAMES = 3
+const IMAGE_DEADLINE_SECONDS = 10
 const LAST_ERROR_KEY = 'last_notification_error'
 const PAGE_ADDRESS_KEY = 'last_page_address'
 
@@ -29,7 +30,6 @@ export type NewContentNotification = {
   /** The codes of the files of the job. They stand in when the episodes cannot be read. */
   codes: string[]
   isReplacement: boolean
-  releaseName: string | null
 }
 
 export type FailedJobNotification = {
@@ -38,15 +38,12 @@ export type FailedJobNotification = {
   codes: string[]
   failedStep: NonNullable<Job['failedStep']>
   failureText: string
-  releaseName: string | null
 }
 
-/** The names are the full release names, the best first. */
 export type NewCandidatesNotification = {
   kind: 'newCandidates'
   item: NotifiedItem
   count: number
-  names: string[]
 }
 
 export type StalledSeriesNotification = {
@@ -60,8 +57,17 @@ export type NotificationData = NewContentNotification | FailedJobNotification | 
 
 export type TelegramMessage = { token: string; chatId: string; text: string }
 
-/** Sends one message. It throws an OwnerError without the token when the message does not arrive. */
+/** The card as JPEG bytes and the HTML caption. The button opens the page of the item, and it is left out without an address. */
+export type TelegramPhoto = { token: string; chatId: string; photo: Uint8Array; caption: string; buttonUrl: string | null }
+
+/** Telegram answered and refused the message. After a timeout or a network failure it is unknown whether the message arrived. */
+export class TelegramRefusal extends OwnerError {}
+
+/** Sends one message. It throws an OwnerError without the token when the message does not arrive. A refusal is a TelegramRefusal. */
 export type PostMessage = (message: TelegramMessage) => Promise<void>
+
+/** Sends one photo message. It throws like PostMessage. */
+export type PostPhoto = (photo: TelegramPhoto) => Promise<void>
 
 function parseAnswer(body: string): { ok?: unknown; description?: unknown } | null {
   try {
@@ -71,17 +77,12 @@ function parseAnswer(body: string): { ok?: unknown; description?: unknown } | nu
   }
 }
 
-export async function postToTelegram({ token, chatId, text }: TelegramMessage): Promise<void> {
-  const url = `https://api.telegram.org/bot${token}/sendMessage`
+async function callTelegram(token: string, method: string, init: RequestInit): Promise<void> {
+  const url = `https://api.telegram.org/bot${token}/${method}`
   let status: number
   let body: string
   try {
-    const response = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ chat_id: chatId, text, link_preview_options: { is_disabled: true } }),
-      signal: AbortSignal.timeout(TELEGRAM_DEADLINE_SECONDS * 1000),
-    })
+    const response = await fetch(url, { ...init, method: 'POST', signal: AbortSignal.timeout(TELEGRAM_DEADLINE_SECONDS * 1000) })
     status = response.status
     body = await response.text()
   } catch (error) {
@@ -95,76 +96,25 @@ export async function postToTelegram({ token, chatId, text }: TelegramMessage): 
   const answer = parseAnswer(body)
   if (answer?.ok === true) return
   const reason = typeof answer?.description === 'string' ? answer.description : `status ${status}`
-  throw new OwnerError(removeSecrets(`Telegram refused the message: ${reason}. Check the bot token and the chat id.`, [token]))
+  const text = removeSecrets(`Telegram refused the message: ${reason}. Check the bot token and the chat id.`, [token])
+  throw answer?.ok === false ? new TelegramRefusal(text) : new OwnerError(text)
 }
 
-type Details = { title: string | null; codeText: string | null }
-
-type TextFields = { title: string | null; reason: string | null; release: string | null; names: (string | null)[] }
-
-function cutText(text: string, excess: number): string | null {
-  if (text.length <= excess + 1) return null
-  let cut = text.slice(0, text.length - excess - 1)
-  // A cut inside a surrogate pair would leave half of a character.
-  if (/[\ud800-\udbff]$/.test(cut)) cut = cut.slice(0, -1)
-  return `${cut}…`
+export function postToTelegram({ token, chatId, text }: TelegramMessage): Promise<void> {
+  return callTelegram(token, 'sendMessage', {
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ chat_id: chatId, text, link_preview_options: { is_disabled: true } }),
+  })
 }
 
-/**
- * The plain text of a message. A text above the limit of Telegram loses the end of the failure text first, then
- * of the release name, then of the candidate names from the last one, then of the title. The link is never cut.
- */
-export function buildNotificationText(notification: NotificationData, details: Details, link: string | null): string {
-  const fields: TextFields = {
-    title: details.title,
-    reason: notification.kind === 'failedJobs' ? notification.failureText : null,
-    release: notification.kind === 'newContent' || notification.kind === 'failedJobs' ? notification.releaseName : null,
-    names: notification.kind === 'newCandidates' ? [...notification.names] : [],
-  }
-  const render = () => {
-    const subject = [fields.title, details.codeText].filter((part) => part !== null && part !== '').join(' - ')
-    const lines: string[] = []
-    if (notification.kind === 'newContent') {
-      lines.push(subject === '' ? 'New content' : `New content: ${subject}`)
-      if (notification.isReplacement) lines.push('The file was replaced.')
-    } else if (notification.kind === 'failedJobs') {
-      lines.push(subject === '' ? 'Failed job' : `Failed job: ${subject}`)
-      lines.push(`The ${notification.failedStep} failed${fields.reason === null ? '.' : `: ${fields.reason}`}`)
-    } else if (notification.kind === 'stalledSeries') {
-      lines.push(subject === '' ? 'Stalled series' : `Stalled series: ${subject}`)
-      lines.push(
-        `The series is stalled: an episode that aired more than three days ago is missing, and ${
-          notification.hasSources ? 'no source changed in that time.' : 'the series has no sources.'
-        }`,
-      )
-      if (notification.codes.length > 0) lines.push(`Missing: ${formatCodeList(notification.codes)}`)
-    } else {
-      if (subject !== '') lines.push(subject)
-      lines.push(`${notification.count === 1 ? 'New candidate' : 'New candidates'}: ${notification.count}`)
-      for (const name of fields.names) if (name !== null) lines.push(`- ${name}`)
-      const hiddenCount = notification.count - notification.names.length
-      if (notification.names.length > 0 && hiddenCount > 0) lines.push(`and ${hiddenCount} more`)
-    }
-    if (fields.release !== null && fields.release !== '') lines.push(`Release: ${fields.release}`)
-    if (link !== null) lines.push(link)
-    return lines.join('\n')
-  }
-  for (const key of ['reason', 'release', 'names', 'title'] as const) {
-    if (key === 'names') {
-      for (let index = fields.names.length - 1; index >= 0; index -= 1) {
-        const excess = render().length - MAX_TEXT_LENGTH
-        if (excess <= 0) break
-        const name = fields.names[index]
-        fields.names[index] = name === null || name === undefined ? null : cutText(name, excess)
-      }
-      continue
-    }
-    const value = fields[key]
-    const excess = render().length - MAX_TEXT_LENGTH
-    if (excess <= 0) break
-    if (value !== null) fields[key] = cutText(value, excess)
-  }
-  return render()
+export function postPhotoToTelegram({ token, chatId, photo, caption, buttonUrl }: TelegramPhoto): Promise<void> {
+  const form = new FormData()
+  form.append('chat_id', chatId)
+  form.append('photo', new Blob([photo as Uint8Array<ArrayBuffer>], { type: 'image/jpeg' }), 'card.jpg')
+  form.append('caption', caption)
+  form.append('parse_mode', 'HTML')
+  if (buttonUrl !== null) form.append('reply_markup', JSON.stringify({ inline_keyboard: [[{ text: 'Open in Ongoarr', url: buttonUrl }]] }))
+  return callTelegram(token, 'sendPhoto', { body: form })
 }
 
 function getItemPath(item: NotifiedItem): string {
@@ -225,7 +175,6 @@ type NotificationConfig = Pick<
   | 'notifyNewContent'
   | 'notifyFailedJobs'
   | 'notifyNewCandidates'
-  | 'notifyCandidateNames'
   | 'notifyStalledSeries'
   | 'pageUrl'
 >
@@ -234,12 +183,19 @@ type SenderParts = {
   db: Db
   /** Read at each check, so that a save reaches a message that waits. */
   getConfig: () => NotificationConfig
-  getClients: () => { sonarr: Pick<SonarrClient, 'getSeriesDetails' | 'getEpisodes'>; radarr: Pick<RadarrClient, 'getMovie'> | null }
+  getClients: () => {
+    sonarr: Pick<SonarrClient, 'getSeriesDetails' | 'getEpisodes' | 'getLargePoster' | 'getImage'>
+    radarr: Pick<RadarrClient, 'getMovie' | 'getLargePoster' | 'getImage'> | null
+  }
   log: Log
   /** No sent text and no stored error may hold one of these texts. The token of every config is one of them. */
   secrets: readonly string[]
   now: () => Date
   post: PostMessage
+  postPhoto: PostPhoto
+  drawCard: DrawCard
+  /** The time that a poster or a backdrop may take. A slower image is left out of the card. */
+  imageDeadlineMs?: number
 }
 
 function isNotificationOn(config: NotificationConfig, notification: NotificationData): boolean {
@@ -254,7 +210,7 @@ function isNotificationOn(config: NotificationConfig, notification: Notification
  * out. A failure goes to the log and is stored as the last error, and the message is lost.
  */
 export function createNotificationSender(parts: SenderParts) {
-  const { db, getConfig, getClients, log, secrets, now, post } = parts
+  const { db, getConfig, getClients, log, secrets, now, post, postPhoto, drawCard, imageDeadlineMs = IMAGE_DEADLINE_SECONDS * 1000 } = parts
   let tail: Promise<void> = Promise.resolve()
 
   async function attempt<Result>(what: string, read: () => Promise<Result>): Promise<Result | null> {
@@ -266,59 +222,110 @@ export function createNotificationSender(parts: SenderParts) {
     }
   }
 
-  async function readDetails(notification: NotificationData): Promise<Details> {
+  async function readFacts(notification: NotificationData): Promise<NotificationFacts> {
     const { item } = notification
     const { sonarr, radarr } = getClients()
     if (item.kind === 'movie') {
       const movie = radarr === null ? null : await attempt('title', () => radarr.getMovie(item.id))
-      return { title: movie?.title ?? null, codeText: 'movie' }
+      return { title: movie?.title ?? null, episodes: null }
     }
     const title = (await attempt('title', () => sonarr.getSeriesDetails(item.id)))?.title ?? null
-    if (notification.kind === 'newCandidates' || notification.kind === 'stalledSeries') return { title, codeText: null }
-    const storedText = notification.codes.length === 0 ? null : formatCodeList(notification.codes)
-    if (notification.kind === 'failedJobs') return { title, codeText: storedText }
-    const range = await attempt('episode range', async () => {
-      const all = await sonarr.getEpisodes(item.id)
-      return formatEpisodeCode(all.filter((episode) => notification.episodeIds.includes(episode.id)), all)
+    if (notification.kind !== 'newContent') return { title, episodes: null }
+    const all = await attempt('episode list', () => sonarr.getEpisodes(item.id))
+    if (all === null) return { title, episodes: null }
+    const seasonTotals = new Map<number, number>()
+    for (const { seasonNumber } of all) seasonTotals.set(seasonNumber, (seasonTotals.get(seasonNumber) ?? 0) + 1)
+    return { title, episodes: { listed: all.filter((episode) => notification.episodeIds.includes(episode.id)), seasonTotals } }
+  }
+
+  async function readImage(what: string, read: () => Promise<Uint8Array | null>): Promise<Uint8Array | null> {
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const late = new Promise<null>((resolve) => {
+      timer = setTimeout(() => {
+        log.warning(`The notification has no ${what}: the library did not answer within ${imageDeadlineMs / 1000} seconds.`)
+        resolve(null)
+      }, imageDeadlineMs)
     })
-    return { title, codeText: range || storedText }
+    try {
+      return await Promise.race([attempt(what, read), late])
+    } finally {
+      clearTimeout(timer)
+    }
+  }
+
+  async function readImages(item: NotifiedItem) {
+    const { sonarr, radarr } = getClients()
+    const library = item.kind === 'series' ? sonarr : radarr
+    if (library === null) return { poster: null, backdrop: null }
+    const [poster, backdrop] = await Promise.all([
+      readImage('poster', () => library.getLargePoster(item.id)),
+      readImage('backdrop', () => library.getImage(item.id, 'backdrop')),
+    ])
+    return { poster, backdrop }
+  }
+
+  function storeError(text: string) {
+    try {
+      writeRow(db, LAST_ERROR_KEY, JSON.stringify({ text, at: toStoredTime(now()) }))
+    } catch (storeError) {
+      log.error(`The error of the notification was not stored. ${getErrorText(storeError, [getConfig().telegramBotToken, ...secrets])}`)
+    }
   }
 
   async function deliver(notification: NotificationData) {
     try {
-      const details = await readDetails(notification)
+      const facts = await readFacts(notification)
       const config = getConfig()
       if (!isNotificationOn(config, notification)) return
-      const hide = (text: string | null) => (text === null ? null : removeSecrets(text, secrets))
       const hidden: NotificationData =
-        notification.kind === 'failedJobs'
-          ? { ...notification, failureText: removeSecrets(notification.failureText, secrets), releaseName: hide(notification.releaseName) }
-          : notification.kind === 'newContent'
-            ? { ...notification, releaseName: hide(notification.releaseName) }
-            : notification.kind === 'newCandidates'
-              ? {
-                  ...notification,
-                  names: config.notifyCandidateNames
-                    ? notification.names.slice(0, MAX_SHOWN_NAMES).map((name) => removeSecrets(name, secrets))
-                    : [],
-                }
-              : notification
+        notification.kind === 'failedJobs' ? { ...notification, failureText: removeSecrets(notification.failureText, secrets) } : notification
+      const shownFacts = { ...facts, title: facts.title === null ? null : removeSecrets(facts.title, secrets) }
       const base = config.pageUrl || loadPageAddress(db)
-      const text = buildNotificationText(
-        hidden,
-        { title: hide(details.title), codeText: details.codeText },
-        base === null ? null : `${base}${getItemPath(notification.item)}`,
-      )
-      await post({ token: config.telegramBotToken, chatId: config.telegramChatId, text })
-      clearLastNotificationError(db)
+      const link = base === null ? null : `${base}${getItemPath(notification.item)}`
+      const content = buildNotificationContent(hidden, shownFacts)
+      const target = { token: config.telegramBotToken, chatId: config.telegramChatId }
+      const describe = (error: unknown) => {
+        const text = getErrorText(error, [target.token, ...secrets])
+        return text.endsWith('.') ? text : `${text}.`
+      }
+      let cardProblem: string | null = null
+      let photo: Uint8Array | null = null
+      try {
+        photo = await drawCard(content.card, await readImages(notification.item))
+      } catch (error) {
+        cardProblem = `The card could not be drawn: ${describe(error)}`
+      }
+      let isPhotoSent = false
+      if (photo !== null) {
+        // Any failure of the photo leads to the text, so a photo that arrived before a timeout can be followed by one text.
+        try {
+          await postPhoto({ ...target, photo, caption: buildCaptionHtml(content.caption), buttonUrl: link })
+          isPhotoSent = true
+        } catch (error) {
+          cardProblem = `The card could not be sent: ${describe(error)}`
+          // A refusal can come from the address of the button. After another failure a second photo could arrive twice.
+          if (error instanceof TelegramRefusal && link !== null) {
+            try {
+              const withLink = buildNotificationContent(hidden, shownFacts, link.length + 1)
+              await postPhoto({ ...target, photo, caption: `${buildCaptionHtml(withLink.caption)}\n${escapeHtml(link)}`, buttonUrl: null })
+              isPhotoSent = true
+            } catch (retryError) {
+              cardProblem = `The card could not be sent, also without the button: ${describe(retryError)}`
+            }
+          }
+        }
+      }
+      if (isPhotoSent) {
+        clearLastNotificationError(db)
+        return
+      }
+      log.warning(`The card was not sent, so the notification goes out as text. ${cardProblem}`)
+      await post({ ...target, text: buildPlainText(content.caption, link) })
+      storeError(`${cardProblem} The notification was sent as text.`)
     } catch (error) {
       const text = getErrorText(error, [getConfig().telegramBotToken, ...secrets])
       log.error(`A notification was not sent. ${text}`)
-      try {
-        writeRow(db, LAST_ERROR_KEY, JSON.stringify({ text, at: toStoredTime(now()) }))
-      } catch (storeError) {
-        log.error(`The error of the notification was not stored. ${getErrorText(storeError, [getConfig().telegramBotToken, ...secrets])}`)
-      }
+      storeError(text)
     }
   }
 

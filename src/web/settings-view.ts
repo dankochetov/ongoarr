@@ -30,7 +30,6 @@ const SWITCH_HELP: Record<string, string> = {
   NOTIFY_FAILED_JOBS: 'Sends a message when a job fails.',
   NOTIFY_NEW_CANDIDATES: 'Sends one message for a series or a movie when a round finds new candidates for it.',
   NOTIFY_STALLED_SERIES: 'Sends a message when a followed series becomes stalled.',
-  NOTIFY_CANDIDATE_NAMES: "Belongs to 'New candidates'. Adds the names of the first three candidates to its message.",
 }
 
 const NOT_SET_TEXT = 'Not set'

@@ -128,14 +128,11 @@ test('the notifications have a main switch, the token as a secret, the chat id, 
     ['NOTIFY_NEW_CONTENT', 'switch'],
     ['NOTIFY_FAILED_JOBS', 'switch'],
     ['NOTIFY_NEW_CANDIDATES', 'switch'],
-    ['NOTIFY_CANDIDATE_NAMES', 'switch'],
     ['NOTIFY_STALLED_SERIES', 'switch'],
     ['PAGE_URL', 'text'],
   ])
   expect(group.rows.find(({ name }) => name === 'PAGE_URL')!.label).toBe('Address of this page')
   expect(getRow(ANSWER, 'NOTIFY_NEW_CONTENT').help).toBe('Sends a message when a job imports a file.')
-  expect(getRow(ANSWER, 'NOTIFY_CANDIDATE_NAMES').label).toBe('Show full candidate names')
-  expect(getRow(ANSWER, 'NOTIFY_CANDIDATE_NAMES').help).toStartWith("Belongs to 'New candidates'.")
 })
 
 test('the address of the last browser is the placeholder of the page address', () => {
