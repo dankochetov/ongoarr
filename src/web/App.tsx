@@ -107,10 +107,12 @@ import { LIBRARY_PATH, getMovieDetailPath, getSeriesDetailPath } from '../shared
 import { ON_AIR_PATH, useRoute } from './route'
 import { applyJump, sortByState } from './series-states'
 import type { MovieJump, PageView } from './series-states'
-import { loadIsJellyfinKeyBannerDismissed, saveJellyfinKeyBannerDismissed } from './banner-choice'
+import { loadHiddenReleaseVersion, loadIsJellyfinKeyBannerDismissed, saveHiddenReleaseVersion, saveJellyfinKeyBannerDismissed } from './banner-choice'
 import { loadTheme, saveTheme } from './theme'
 import { useActions } from './use-actions'
 import { useFileDrop } from './use-file-drop'
+import { useInstall } from './use-install'
+import { useReloadWhenOutdated } from './use-reload-when-outdated'
 import { useIsNarrow } from './use-is-narrow'
 import { useLibraryData } from './use-library-data'
 import { useSettingsScreen } from './use-settings-screen'
@@ -144,6 +146,8 @@ export function App() {
   const { answer, answerNumber, status, errorText, now, refresh, getLastRequestNumber } = useStateAnswer()
   const [theme, setTheme] = useState(() => loadTheme(getStorage))
   const [isJellyfinKeyBannerDismissed, setIsJellyfinKeyBannerDismissed] = useState(() => loadIsJellyfinKeyBannerDismissed(getStorage))
+  const [hiddenReleaseVersion, setHiddenReleaseVersion] = useState(() => loadHiddenReleaseVersion(getStorage))
+  const install = useInstall(getStorage)
   const [toasts, setToasts] = useState<ToastData[]>([])
   const nextToastId = useRef(1)
   const [isRetryBusy, setIsRetryBusy] = useState(false)
@@ -221,6 +225,7 @@ export function App() {
     onJump: (seriesId) => startJump(seriesId),
   })
   const { hiddenItems, shownSeries, getShownAnswer } = removals
+  useReloadWhenOutdated(answer?.buildId ?? '', answerNumber, busyKeys.size > 0 || removals.hasWaitingRemovals)
 
   function startJump(seriesId: number, polled?: PolledState) {
     const shown = getShownAnswer(polled)
@@ -785,6 +790,14 @@ export function App() {
           setIsJellyfinKeyBannerDismissed(true)
           saveJellyfinKeyBannerDismissed(getStorage)
         }}
+        hiddenReleaseVersion={hiddenReleaseVersion}
+        onHideReleaseBanner={(version) => {
+          setHiddenReleaseVersion(version)
+          saveHiddenReleaseVersion(getStorage, version)
+        }}
+        install={install.state}
+        onHideInstallBanner={install.hideBanner}
+        onPromptInstall={install.prompt}
         onOpenPalette={(query) => openPalette(query, null)}
         onOpenAdd={openAdd}
         onOpenActivity={() => setIsActivityOpen(true)}
@@ -822,7 +835,7 @@ export function App() {
         onClearTarget={() => setPalette((current) => ({ ...current, targetSeriesId: null }))}
         onClose={closePalette}
       />
-      <SettingsModal {...settingsScreen} />
+      <SettingsModal {...settingsScreen} newerRelease={answer?.newerRelease ?? null} install={install.state} onPromptInstall={install.prompt} />
       <SetupModal {...setupScreen} />
       {releaseSearch !== null && (
         <ReleaseSearchSheet

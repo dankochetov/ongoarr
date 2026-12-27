@@ -2,11 +2,23 @@ import { useEffect, useState } from 'react'
 import type { ConnectionTestResult, SaveSettingsRequest, SettingsAnswer, SettingsOptionsAnswer, TestNotificationsRequest, TestSettingsRequest } from '../api'
 import { SettingsModal } from '../components/SettingsModal'
 import { SetupModal } from '../components/SetupModal'
+import type { InstallState } from '../install'
 import { useSettingsScreen } from '../use-settings-screen'
 import { useSetupScreen } from '../use-setup-screen'
 
+/** The default page runs as an installed app, so 'Settings' shows no row 'Install as app'. */
+const INSTALLED_APP: InstallState = { device: 'other', isInstalled: true, isSecureContext: true, canPrompt: false, isBannerHidden: false }
+
 /** A page with the button that opens 'Settings', so that a story can check the focus after the close. */
-export function SettingsModalHarness({ startsOpen = false, onSaved = () => {} }: { startsOpen?: boolean; onSaved?: () => void }) {
+export function SettingsModalHarness({
+  startsOpen = false,
+  install = INSTALLED_APP,
+  onSaved = () => {},
+}: {
+  startsOpen?: boolean
+  install?: InstallState
+  onSaved?: () => void
+}) {
   const [isOpen, setIsOpen] = useState(startsOpen)
   const screen = useSettingsScreen(isOpen, () => setIsOpen(false), onSaved)
   return (
@@ -14,7 +26,7 @@ export function SettingsModalHarness({ startsOpen = false, onSaved = () => {} }:
       <button type="button" onClick={() => setIsOpen(true)}>
         Open Settings
       </button>
-      <SettingsModal {...screen} />
+      <SettingsModal {...screen} install={install} onPromptInstall={async () => true} />
     </>
   )
 }

@@ -1,0 +1,37 @@
+/* Each selector starts with .dialog, so that it wins over the rules of the Dialog in every order of the style files. */
+.dialog.install-dialog {
+  width: min(480px, 100% - 2 * var(--space-16));
+  max-width: none;
+  max-height: calc(100dvh - 2 * var(--space-32));
+  overflow-y: auto;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sheet);
+}
+
+.install-dialog-parts {
+  display: grid;
+  gap: var(--space-12);
+  padding: var(--space-24);
+  font-size: var(--font-size-14);
+}
+
+.install-dialog h2 {
+  font-size: var(--font-size-20);
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.install-dialog ol {
+  display: grid;
+  gap: var(--space-8);
+  padding-left: var(--space-24);
+  list-style: decimal;
+}
+
+.install-dialog-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-8);
+  margin-top: var(--space-4);
+}

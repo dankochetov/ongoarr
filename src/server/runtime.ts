@@ -1,3 +1,4 @@
+import { readBuildId } from './build-id'
 import { createApp, createServiceReleaseSearches } from './app'
 import { runConnectionTest } from './connection-test'
 import { getMissingSettingError, getMissingSettings, getSecrets } from './config'
@@ -9,7 +10,10 @@ import { drawCard as drawCardWithTakumi } from './notification-card'
 import type { DrawCard } from './notification-card'
 import { createNotificationSender, postPhotoToTelegram, postToTelegram, sendTestMessage } from './notifications'
 import type { KeptPreviews } from './preview'
+import { createReleaseCheck } from './release-check'
+import type { FetchLatestRelease } from './release-check'
 import { isServiceChanged } from './settings'
+import { version } from '../../package.json'
 import type { PostMessage, PostPhoto } from './notifications'
 import type { Services } from './jobs'
 import type { Log } from './log'
@@ -43,6 +47,7 @@ type RuntimeParts = {
   postMessage?: PostMessage
   postPhoto?: PostPhoto
   drawCard?: DrawCard
+  fetchLatestRelease?: FetchLatestRelease
 }
 
 /**
@@ -50,9 +55,16 @@ type RuntimeParts = {
  * release searches stay while no Jackett setting changed. The kept previews and the notification sender stay always.
  */
 export function createRuntime(parts: RuntimeParts) {
-  const { db, environment, buildClients, shared, log, secrets, postMessage = postToTelegram, postPhoto = postPhotoToTelegram, drawCard = drawCardWithTakumi } = parts
+  const { db, environment, buildClients, shared, log, secrets, postMessage = postToTelegram, postPhoto = postPhotoToTelegram, drawCard = drawCardWithTakumi, fetchLatestRelease } = parts
+  const buildId = readBuildId()
   let nextRoundTime: Date | null = null
   const keptPreviews: KeptPreviews = new Map()
+  // The check reads the switch from the current config, so one check object serves every build.
+  const releaseCheck = createReleaseCheck({
+    runningVersion: version,
+    isOn: () => current.config.isUpdateCheckOn,
+    fetchLatest: fetchLatestRelease,
+  })
   const notifications = createNotificationSender({
     db,
     getConfig: () => current.config,
@@ -111,6 +123,8 @@ export function createRuntime(parts: RuntimeParts) {
       checkIntervalMinutes: config.checkIntervalMinutes,
       missingSettings,
       allowedHosts: config.allowedHosts,
+      buildId,
+      getNewerRelease: releaseCheck.getNewerRelease,
       releaseSearches,
       keptPreviews,
       settings: {
@@ -131,6 +145,7 @@ export function createRuntime(parts: RuntimeParts) {
       nextRoundTime = new Date(shared.now().getTime() + config.checkIntervalMinutes * 60_000)
     }
     if (previous.services.radarr === null) followMovies(current.services)
+    if (!previous.config.isUpdateCheckOn && config.isUpdateCheckOn) void releaseCheck.check()
   }
 
   let current = build(parts.config)
@@ -138,6 +153,7 @@ export function createRuntime(parts: RuntimeParts) {
 
   return {
     notifications,
+    releaseCheck,
     getCurrent: () => current,
     getNextRoundTime: () => nextRoundTime,
     saveNextRoundTime: (time: Date) => {

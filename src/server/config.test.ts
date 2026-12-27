@@ -39,6 +39,7 @@ test('only the three secrets are required, and every other variable has its defa
     notifyFailedJobs: false,
     notifyNewCandidates: false,
     notifyStalledSeries: false,
+    isUpdateCheckOn: true,
     pageUrl: '',
     dbPath: '/data/ongoarr.db',
     port: 8080,
@@ -73,6 +74,7 @@ test('every variable is read under its name', () => {
     NOTIFY_FAILED_JOBS: 'true',
     NOTIFY_NEW_CANDIDATES: 'true',
     NOTIFY_STALLED_SERIES: 'true',
+    CHECK_FOR_UPDATES: 'false',
     PAGE_URL: 'https://sync.example.test/',
     DB_PATH: '/tmp/test.db',
     PORT: '8097',
@@ -107,6 +109,7 @@ test('every variable is read under its name', () => {
     notifyFailedJobs: true,
     notifyNewCandidates: true,
     notifyStalledSeries: true,
+    isUpdateCheckOn: false,
     pageUrl: 'https://sync.example.test',
     dbPath: '/tmp/test.db',
     port: 8097,
@@ -293,7 +296,7 @@ test('a wrong value of the environment still stops the start', () => {
 })
 
 test.each(['yes', 'TRUE', '1', 'on'])('the switch value "%s" stops the start and names the variable', (value) => {
-  for (const name of ['TELEGRAM_ENABLED', 'NOTIFY_NEW_CONTENT', 'NOTIFY_FAILED_JOBS', 'NOTIFY_NEW_CANDIDATES', 'NOTIFY_STALLED_SERIES']) {
+  for (const name of ['TELEGRAM_ENABLED', 'NOTIFY_NEW_CONTENT', 'NOTIFY_FAILED_JOBS', 'NOTIFY_NEW_CANDIDATES', 'NOTIFY_STALLED_SERIES', 'CHECK_FOR_UPDATES']) {
     expect(() => readConfig({ ...requiredVariables, [name]: value })).toThrow(`${name} must be true or false, but it is "${value}".`)
   }
 })

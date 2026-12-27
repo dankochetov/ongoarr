@@ -40,6 +40,7 @@ export type Config = {
   notifyFailedJobs: boolean
   notifyNewCandidates: boolean
   notifyStalledSeries: boolean
+  isUpdateCheckOn: boolean
   pageUrl: string
   dbPath: string
   port: number
@@ -256,6 +257,7 @@ export function readConfig(env: Environment, saved: SavedSettings = {}): Config 
     notifyFailedJobs: readSwitch(input, 'NOTIFY_FAILED_JOBS'),
     notifyNewCandidates: readSwitch(input, 'NOTIFY_NEW_CANDIDATES'),
     notifyStalledSeries: readSwitch(input, 'NOTIFY_STALLED_SERIES'),
+    isUpdateCheckOn: readSwitch(input, 'CHECK_FOR_UPDATES'),
     pageUrl: readPageUrl(input),
     dbPath: env.DB_PATH ?? getDefault('DB_PATH'),
     port: readPort(env),

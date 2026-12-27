@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Ongoarr is not reachable</title>
+    <script>
+      // The stored theme is set before the first paint, as in the page of the app.
+      try {
+        if (localStorage.getItem('ongoarr.theme') === 'light') document.documentElement.dataset.theme = 'light'
+      } catch {
+        // The browser refuses the access to its storage. The page stays dark.
+      }
+    </script>
+    <style>
+      /* The colors match --color-background, --color-text and --color-text-muted in styles/tokens.css. */
+      :root {
+        color-scheme: dark;
+        --background: #0b0d10;
+        --text: #eceef1;
+        --muted: #9ba2ac;
+      }
+      :root[data-theme='light'] {
+        color-scheme: light;
+        --background: #f3f4f6;
+        --text: #13161a;
+        --muted: #555c67;
+      }
+      body {
+        display: grid;
+        place-content: center;
+        min-height: 100vh;
+        min-height: 100dvh;
+        margin: 0;
+        padding: 24px;
+        box-sizing: border-box;
+        background: var(--background);
+        color: var(--text);
+        font: 16px/1.5 system-ui, sans-serif;
+        text-align: center;
+      }
+      h1 {
+        margin: 0 0 8px;
+        font-size: 24px;
+      }
+      p {
+        margin: 0 0 24px;
+        color: var(--muted);
+      }
+      button {
+        padding: 10px 20px;
+        border: 1px solid var(--muted);
+        border-radius: 8px;
+        background: transparent;
+        color: var(--text);
+        font: inherit;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Ongoarr is not reachable.</h1>
+      <p>Check that this device is on the home network, then try again.</p>
+      <button type="button" onclick="location.reload()">Try again</button>
+    </main>
+  </body>
+</html>

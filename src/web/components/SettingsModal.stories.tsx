@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, fn, waitFor, within } from 'storybook/test'
 import { SETTINGS } from '../../shared/settings'
 import type { SettingsAnswer, SettingsOptionsAnswer } from '../api'
+import type { InstallState } from '../install'
 import { SettingsModalHarness, stubSettingsApi } from '../stories/settings-screen'
 import type { SaveReply } from '../stories/settings-screen'
 import { clickBackdrop, expectClosedWithFocusOn, expectFocusRing, findOpenDialog, getUser } from '../stories/assertions'
@@ -63,6 +64,10 @@ const NOTIFICATIONS_ON: SettingsAnswer = {
   secrets: { ...ANSWER.secrets, TELEGRAM_BOT_TOKEN: { isSet: true, isSaved: true } },
 }
 
+/** The page runs as an installed app, so 'Settings' shows no row 'Install as app'. */
+const INSTALLED_APP: InstallState = { device: 'other', isInstalled: true, isSecureContext: true, canPrompt: false, isBannerHidden: false }
+const IPHONE_VISIT: InstallState = { ...INSTALLED_APP, device: 'ios', isInstalled: false }
+
 const meta = {
   title: 'Screens/SettingsModal',
   component: SettingsModal,
@@ -85,6 +90,8 @@ const meta = {
     tests: {},
     onTest: fn(),
     onTestAll: fn(),
+    install: INSTALLED_APP,
+    onPromptInstall: fn(async () => true),
     onRequestClose: fn(),
     onExitEnd: fn(),
     closeQuestion: { isOpen: false, onAnswer: fn(), onEnd: fn() },
@@ -136,6 +143,7 @@ export const Loaded: Story = {
       'Jackett and providers',
       'Checks',
       'Notifications',
+      'Updates',
       'Read-only values',
     ])
 
@@ -1535,4 +1543,124 @@ export const EveryControlStartsAtTheSameEdgeAt375Px: Story = {
   args: EVERY_ROW_ARGS,
   globals: { viewport: { value: 'width375', isRotated: false } },
   play: ({ canvas }) => expectEveryControlOfSettingsToShareOneColumn(canvas, false),
+}
+
+export const TheInstallRowOpensTheStepsAboveSettingsAndGivesTheFocusBack: Story = {
+  args: { install: IPHONE_VISIT },
+  play: async ({ canvas, userEvent, args }) => {
+    const user = await getUser(userEvent)
+    await findOpenDialog(canvas, 'Settings')
+    const install = canvas.getByRole('button', { name: 'Install as app' })
+    await expect(canvas.getByText('Shows how to add Ongoarr to the home screen of this device.')).toBeVisible()
+    await expect(install.getBoundingClientRect().height).toBeGreaterThanOrEqual(40)
+
+    await user.click(install)
+
+    const steps = within(await findOpenDialog(canvas, 'Install as app'))
+    await expect(steps.getAllByRole('listitem')).toHaveLength(3)
+
+    await user.keyboard('{Escape}')
+
+    // Settings stays open under the steps, and the focus goes back to the row.
+    await waitFor(() => expect(canvas.queryByRole('dialog', { name: 'Install as app' })).toBeNull())
+    await waitFor(() => expect(install).toHaveFocus())
+    await expect(args.onRequestClose).not.toHaveBeenCalled()
+  },
+}
+
+export const NoInstallRowInTheInstalledApp: Story = {
+  play: async ({ canvas }) => {
+    await findOpenDialog(canvas, 'Settings')
+    await expect(canvas.queryByRole('button', { name: 'Install as app' })).toBeNull()
+    await expect(canvas.queryByText(/home screen of this device/)).toBeNull()
+  },
+}
+
+export const TheInstallRowFitsOnTheNarrowestPhone: Story = {
+  args: { install: IPHONE_VISIT },
+  globals: { viewport: { value: 'width320', isRotated: false } },
+  play: async ({ canvas }) => {
+    const dialog = await findOpenDialog(canvas, 'Settings')
+    const install = canvas.getByRole('button', { name: 'Install as app' })
+    const hint = canvas.getByText('Shows how to add Ongoarr to the home screen of this device.')
+    install.scrollIntoView()
+    await expect(install.getBoundingClientRect().height).toBeGreaterThanOrEqual(40)
+    await expect(hint.getBoundingClientRect().right).toBeLessThanOrEqual(dialog.getBoundingClientRect().right)
+    await expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth)
+  },
+}
+
+const NEWER_RELEASE = { version: '9.8.8', url: 'https://example.test/ongoarr/releases/tag/v9.8.8' }
+const UPDATE_COMMAND = 'docker compose pull && docker compose up -d'
+
+export const ANewerReleaseShowsItsNotesAndTheUpdateCommand: Story = {
+  args: { newerRelease: NEWER_RELEASE },
+  play: async ({ canvas }) => {
+    const modal = within(await findOpenDialog(canvas, 'Settings'))
+    const link = modal.getByRole('link', { name: 'Release notes' })
+
+    await expect(modal.getByText(/Ongoarr 9\.8\.7/)).toBeVisible()
+    await expect(modal.getByText(/Version 9\.8\.8 is available\./)).toBeVisible()
+    await expect(link).toHaveAttribute('href', NEWER_RELEASE.url)
+    await expect(link).toHaveAttribute('target', '_blank')
+    await expect(link).toHaveAttribute('rel', 'noreferrer')
+    await expect(modal.getByText(UPDATE_COMMAND)).toBeVisible()
+  },
+}
+
+export const APatchReleaseShowsNoImageTagSentence: Story = {
+  args: { newerRelease: NEWER_RELEASE },
+  play: async ({ canvas }) => {
+    const modal = within(await findOpenDialog(canvas, 'Settings'))
+
+    await expect(modal.getByText(/Version 9\.8\.8 is available\./)).toBeVisible()
+    await expect(modal.queryByText(/Change the image tag/)).toBeNull()
+  },
+}
+
+export const AMinorReleaseAsksForANewImageTagBeforeTheCommand: Story = {
+  args: { newerRelease: { ...NEWER_RELEASE, version: '9.9.0' } },
+  play: async ({ canvas }) => {
+    const modal = within(await findOpenDialog(canvas, 'Settings'))
+    const sentence = modal.getByText('Change the image tag in compose.yml to 9.9 first.')
+    const command = modal.getByText(UPDATE_COMMAND)
+
+    await expect(sentence).toBeVisible()
+    await expect(sentence.compareDocumentPosition(command) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  },
+}
+
+export const WithoutANewerReleaseSettingsShowsNoUpdateNotice: Story = {
+  play: async ({ canvas }) => {
+    const modal = within(await findOpenDialog(canvas, 'Settings'))
+
+    await expect(modal.queryByText(/is available\./)).toBeNull()
+    await expect(modal.queryByRole('link', { name: 'Release notes' })).toBeNull()
+  },
+}
+
+export const CopyingTheUpdateCommandTellsTheResult: Story = {
+  args: { newerRelease: NEWER_RELEASE },
+  play: async ({ canvas, userEvent }) => {
+    const user = await getUser(userEvent)
+    const modal = within(await findOpenDialog(canvas, 'Settings'))
+
+    await user.click(modal.getByRole('button', { name: 'Copy the update command' }))
+
+    await waitFor(() => expect(modal.getByText(/^(Copied\.|The browser refused to copy\.)/)).toBeVisible())
+  },
+}
+
+export const TheUpdateCheckHasASwitchWithAHelpSentence: Story = {
+  args: { answer: { ...ANSWER, values: { ...ANSWER.values, CHECK_FOR_UPDATES: { value: 'true', saved: null, fallback: 'true' } } } },
+  play: async ({ canvas, userEvent, args }) => {
+    const user = await getUser(userEvent)
+    const modal = within(await findOpenDialog(canvas, 'Settings'))
+    const updateSwitch = modal.getByRole('switch', { name: 'Check for updates' })
+
+    await expect(updateSwitch).toBeChecked()
+    await expect(modal.getByText('Asks GitHub one time per day whether a newer version of Ongoarr exists.')).toBeVisible()
+    await user.click(updateSwitch)
+    await expect(args.onEdit).toHaveBeenLastCalledWith('CHECK_FOR_UPDATES', 'false')
+  },
 }

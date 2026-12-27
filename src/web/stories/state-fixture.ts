@@ -223,6 +223,9 @@ const UNKNOWN_SERIES: FollowedSeries = {
 }
 
 export const STATE_ANSWER: StateAnswer = {
+  buildId: '',
+  version: '0.1.2',
+  newerRelease: null,
   checkIntervalMinutes: 60,
   missingSettings: [],
   followedSeries: [MOONLIT_HARBOR, PAPER_LANTERNS, UNKNOWN_SERIES],

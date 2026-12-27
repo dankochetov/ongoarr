@@ -40,6 +40,7 @@ test('the groups follow the services, then the checks, the notifications and the
     'Jackett and providers',
     'Checks',
     'Notifications',
+    'Updates',
     'Read-only values',
   ])
 })
@@ -155,4 +156,12 @@ test('while the main switch is off, the notifications show only that switch and 
 
   expect(group.rows.map((row) => row.name)).toEqual(['TELEGRAM_ENABLED'])
   expect(group.lastError).toBeNull()
+})
+
+test('the update check is a switch with a help sentence', () => {
+  const row = getRow(ANSWER, 'CHECK_FOR_UPDATES')
+
+  expect(row.control).toBe('switch')
+  expect(row.label).toBe('Check for updates')
+  expect(row.help).toBe('Asks GitHub one time per day whether a newer version of Ongoarr exists.')
 })

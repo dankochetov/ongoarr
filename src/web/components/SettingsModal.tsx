@@ -1,18 +1,22 @@
 import './SettingsModal.css'
-import { useId, useRef } from 'react'
+import { useId, useRef, useState } from 'react'
 import type { TestTarget } from '../../shared/settings'
-import type { SettingsAnswer, SettingsOptionsAnswer } from '../api'
+import type { NewerRelease, SettingsAnswer, SettingsOptionsAnswer } from '../api'
+import { copyText } from '../clipboard'
 import { isAnyTestRunning } from '../connection-tests'
 import type { TestStates } from '../connection-tests'
+import type { InstallState } from '../install'
 import type { CloseAnswer } from '../settings-close'
 import type { Edits } from '../settings-form'
 import { buildSettingsGroups, hasFieldFailure } from '../settings-view'
+import { getImageTagSentence } from '../update-notice'
 import { useFocusFailedField } from '../use-focus-failed-field'
 import type { NumberedFailure } from '../use-settings-form'
 import { Button } from './Button'
 import { CloseSettingsConfirm } from './CloseSettingsConfirm'
 import { Dialog } from './Dialog'
 import { IconButton } from './IconButton'
+import { InstallDialog } from './InstallDialog'
 import { LoadFailure } from './LoadFailure'
 import { PlaceholderBlock } from './PlaceholderBlock'
 import { SettingsGroupSection } from './SettingsGroupSection'
@@ -37,6 +41,11 @@ type SettingsModalProps = {
   tests: TestStates
   onTest: (service: TestTarget) => void
   onTestAll: () => void
+  /** A release that is newer than the running version. It comes from the state answer. */
+  newerRelease?: NewerRelease | null
+  /** The row 'Install as app' shows only while the page does not run as an installed app. */
+  install: InstallState
+  onPromptInstall: () => Promise<boolean>
   /**
    * Reports that the owner or the browser asks to close 'Settings'. With isClosedByBrowser the browser has closed the
    * dialog by itself, so nothing can keep it open.
@@ -52,10 +61,43 @@ type SettingsModalProps = {
   }
 }
 
+const UPDATE_COMMAND = 'docker compose pull && docker compose up -d'
+
+function UpdateNotice({ release, runningVersion }: { release: NewerRelease; runningVersion: string }) {
+  const tagSentence = getImageTagSentence(runningVersion, release.version)
+  const [copyResult, setCopyResult] = useState<'copied' | 'refused' | null>(null)
+  return (
+    <div className="settings-modal-update">
+      <p>
+        Version {release.version} is available.{' '}
+        <a href={release.url} target="_blank" rel="noreferrer">
+          Release notes
+        </a>
+      </p>
+      {tagSentence !== null && <p>{tagSentence}</p>}
+      <div className="settings-modal-command">
+        <code>{UPDATE_COMMAND}</code>
+        <Button
+          label="Copy"
+          icon="copy"
+          size={32}
+          accessibleName="Copy the update command"
+          onClick={async () => setCopyResult((await copyText(UPDATE_COMMAND)) ? 'copied' : 'refused')}
+        />
+      </div>
+      <p className="settings-hint" role="status">
+        {copyResult === 'copied' && 'Copied.'}
+        {copyResult === 'refused' && 'The browser refused to copy. Select the command and copy it by hand.'}
+      </p>
+    </div>
+  )
+}
+
 export function SettingsModal(props: SettingsModalProps) {
   const { isOpen, answer, options, errorText, edits, removedSecrets, failure, hasChanges, isSaving, isSaved, tests } = props
   const titleId = useId()
   const bodyRef = useRef<HTMLFormElement>(null)
+  const [isInstallOpen, setIsInstallOpen] = useState(false)
   useFocusFailedField(bodyRef, failure)
 
   const save = () => {
@@ -77,6 +119,12 @@ export function SettingsModal(props: SettingsModalProps) {
         {groups.map((group) => (
           <SettingsGroupSection key={group.group} group={group} form={form} />
         ))}
+        {!props.install.isInstalled && (
+          <div className="settings-modal-install">
+            <Button label="Install as app" icon="download" onClick={() => setIsInstallOpen(true)} />
+            <p className="settings-hint">Shows how to add Ongoarr to the home screen of this device.</p>
+          </div>
+        )}
         <p className="settings-modal-version">
           Ongoarr {answer.version}
           {' · '}
@@ -84,6 +132,7 @@ export function SettingsModal(props: SettingsModalProps) {
             Source code
           </a>
         </p>
+        {props.newerRelease != null && <UpdateNotice release={props.newerRelease} runningVersion={answer.version} />}
       </>
     )
   }
@@ -132,6 +181,7 @@ export function SettingsModal(props: SettingsModalProps) {
         )}
       </Dialog>
       <CloseSettingsConfirm {...props.closeQuestion} />
+      <InstallDialog isOpen={isInstallOpen} install={props.install} onClose={() => setIsInstallOpen(false)} onPrompt={props.onPromptInstall} />
     </>
   )
 }

@@ -205,6 +205,10 @@ The add itself downloads nothing and starts no search in Sonarr or Radarr. A dow
 
 The service serves its pages on the port that `PORT` sets (8080 by default). The top bar has the logo and the name, which open 'On air', the links 'On air' and 'Library', the plus button, the activity button and the gear for 'Settings'. The activity button shows a pulsating blue dot while at least one download runs, and a red number for the failed jobs that need attention.
 
+'Settings' has a row with the button 'Install as app'. The button opens a modal above 'Settings' with short steps for the device. On an iPhone or an iPad in Safari the steps are 'Share', 'Add to Home Screen' and 'Add'. In another browser on iOS, including the browser inside another app, the modal asks for Safari and shows no steps. On Android and on a computer the modal shows the button 'Install' when the browser offers the install. Without that offer, Android shows the steps of the browser menu, and a computer shows notes about Chrome, Edge, Safari and Firefox. When the page does not run in a secure context, the modal adds a note that the app installs only from an HTTPS address. On Android the note says: 'Chrome on Android installs the app only from an HTTPS address. Over HTTP it adds only a shortcut.' If the browser refuses the install prompt, the modal shows the manual steps. The first visit from an iPhone, an iPad in Safari or an Android phone also shows a banner with the button 'How to install' and a close button above the content of every page. Closing the banner, or opening the steps from it, hides it for good in this browser. The page shows neither the row nor the banner while it runs as an installed app, and the banner never shows in a browser that cannot install.
+
+Without a connection, a page that is opened in a secure context shows an offline page with the text 'Ongoarr is not reachable.' and the button 'Try again'. A service worker supplies it, and the worker caches no other file and no answer of the API. The state answer carries a `buildId`, which is a hash of the built `index.html` and is an empty string when no build exists. When a later answer has another non-empty `buildId` than the first one of the page, the page reloads: at once when no dialog is open and the focused field has no text, otherwise at the next answer that meets this, or when the app returns to the foreground. One build id causes one reload for each browser tab session.
+
 The page 'On air' shows followed items only.
 
 - The section 'Release calendar' shows on which day a followed episode airs and a followed movie has its digital release. At the start it shows today in the middle column. The box shows as many day columns as fit at a minimum width of 52 px, at most 15. Each column head shows the weekday, the short month name and the day number.
@@ -222,6 +226,14 @@ From the cards and the command palette you can also:
 - Add a source, disable and enable it, change its priority, move it among the sources with the same priority, check it at once and delete it.
 - Add and remove search titles in the release search.
 - List the jobs, and run a failed job again.
+
+## Update notice
+
+One time per day, and a short time after the start, the service asks `api.github.com` for the latest release of Ongoarr. The request has the headers `Accept` and `User-Agent: ongoarr` and sends no version and no identifier. The tag of the answer, for example `v0.1.3`, is compared with the running version number by number. A tag that is not three numbers counts as no newer version. A failed request, a rate limit or a wrong answer is ignored, and the last known result stays. The result lives in memory only, so a restart forgets it until the next check.
+
+The setting `CHECK_FOR_UPDATES` ('Check for updates' in 'Settings') turns the check off. It is on by default. While it is off, the service sends no request and reports no newer version. A change in 'Settings' acts at once, and turning the check on starts a check at once.
+
+When a newer release is known, the state answer holds its version and its address. The main page shows an information banner 'Ongoarr 0.1.3 is available.' with the link 'Release notes' and the button 'Dismiss'. The browser stores the dismissed version under the key `ongoarr.releaseBannerHidden`, so the banner returns for the next release. While this banner shows, the install banner does not. 'Settings' shows the notice 'Version 0.1.3 is available.' with the link 'Release notes' and the command `docker compose pull && docker compose up -d`. When the major or minor number of the release differs from the running version, the sentence 'Change the image tag in compose.yml to 0.2 first.' (with the numbers of the release) comes before the command. A failed check is tried again after one hour. Ongoarr does not update itself.
 
 ## How it gets the torrent of a topic
 

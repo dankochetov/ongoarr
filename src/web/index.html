@@ -16,9 +16,49 @@
         // The browser refuses the access to its storage. The page starts in the dark theme.
       }
     </script>
+    <style>
+      /* The colors match --color-background in styles/tokens.css. The style sheet of the app is not loaded yet. */
+      html {
+        background: #0b0d10;
+        color-scheme: dark;
+      }
+      html[data-theme='light'] {
+        background: #f3f4f6;
+        color-scheme: light;
+      }
+      body {
+        margin: 0;
+      }
+      .loading-mark {
+        display: grid;
+        place-items: center;
+        min-height: 100vh;
+        min-height: 100dvh;
+      }
+      .loading-mark img {
+        width: 96px;
+        height: 96px;
+      }
+      .loading-mark span {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+      }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div class="loading-mark" role="status">
+        <picture>
+          <source media="(prefers-reduced-motion: reduce)" srcset="/icon.svg" />
+          <img src="/icon-animated.svg" alt="" />
+        </picture>
+        <span>Loading Ongoarr.</span>
+      </div>
+    </div>
     <script type="module" src="/main.tsx"></script>
   </body>
 </html>

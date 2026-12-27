@@ -12,6 +12,7 @@ import { createLog } from './log'
 import { runLoop } from './loop'
 import { createRuntime } from './runtime'
 import type { BuildClients, Runtime } from './runtime'
+import type { FetchLatestRelease } from './release-check'
 import type { Provider } from './providers/provider'
 import { createProviderRegistry } from './providers/registry'
 import { createServices } from './services.fixture'
@@ -35,7 +36,7 @@ const CONFIG_B = {
 /** Each config is known by its Sonarr key, and its clients are the fakes that the case gave for that key. */
 function createCase(
   clientsByKey: Record<string, GivenServices>,
-  options: { endAtWait?: number; env?: Record<string, string>; config?: Config } = {},
+  options: { endAtWait?: number; env?: Record<string, string>; config?: Config; fetchLatestRelease?: FetchLatestRelease } = {},
 ) {
   const { services: fixtureServices, logEntries } = createServices()
   let time = Date.parse('2026-10-13T08:00:00Z')
@@ -54,6 +55,7 @@ function createCase(
     buildClients,
     log: fixtureServices.log,
     secrets,
+    fetchLatestRelease: options.fetchLatestRelease,
     shared: {
       getAnimeLists: fixtureServices.getAnimeLists,
       getRussianTitle: fixtureServices.getRussianTitle,
@@ -417,4 +419,31 @@ test('the state answer names the missing settings also when Sonarr cannot be rea
   const state = await getState(testCase.runtime)
 
   expect(state.missingSettings.map(({ name }) => name)).toEqual(['QBIT_PASSWORD'])
+})
+
+test('a replace that turns the update check on asks GitHub at once, and a replace that turns it off hides the release', async () => {
+  let requestCount = 0
+  const testCase = createCase(
+    { 'invented-sonarr-key-a': { sonarr: { getSeries: () => Promise.resolve([]) } } },
+    {
+      env: { CHECK_FOR_UPDATES: 'false' },
+      fetchLatestRelease: async () => {
+        requestCount += 1
+        return { tag: 'v99.0.0', url: 'https://github.com/dankochetov/ongoarr/releases/tag/v99.0.0' }
+      },
+    },
+  )
+  const readNewerRelease = async () => ((await (await testCase.runtime.fetch(new Request('http://localhost/api/state'))).json()) as StateAnswer & { newerRelease: unknown }).newerRelease
+
+  expect(await readNewerRelease()).toBeNull()
+  expect(requestCount).toBe(0)
+
+  testCase.runtime.replace(createConfig({ CHECK_FOR_UPDATES: 'true' }))
+  await Bun.sleep(0)
+  expect(requestCount).toBe(1)
+  expect(await readNewerRelease()).toEqual({ version: '99.0.0', url: 'https://github.com/dankochetov/ongoarr/releases/tag/v99.0.0' })
+
+  testCase.runtime.replace(createConfig({ CHECK_FOR_UPDATES: 'false' }))
+  expect(await readNewerRelease()).toBeNull()
+  expect(requestCount).toBe(1)
 })

@@ -96,6 +96,7 @@ const runtime = createRuntime({
 })
 
 void runLoop(db, runtime)
+runtime.releaseCheck.start()
 
 // Docker stops a container with SIGTERM. A running job continues in qBittorrent.
 process.on('SIGTERM', () => process.exit(0))

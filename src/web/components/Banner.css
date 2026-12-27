@@ -32,6 +32,14 @@
   color: var(--color-missing);
 }
 
+.banner[data-tone='info'] {
+  background: var(--color-downloading-tint);
+}
+
+.banner[data-tone='info'] > .icon {
+  color: var(--color-downloading);
+}
+
 .banner-title {
   font-weight: 600;
   /* The line has the same middle as the icon and the dismiss button. */
@@ -45,6 +53,10 @@
 .banner .expandable-message {
   margin-top: 2px;
   opacity: 0.86;
+}
+
+.banner-actions a.button {
+  text-decoration: none;
 }
 
 .banner-actions {

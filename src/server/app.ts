@@ -2,6 +2,7 @@ import { serveStatic } from '@hono/bun'
 import { zValidator } from '@hono/zod-validator'
 import { sql } from 'drizzle-orm'
 import { Hono } from 'hono'
+import { compress } from 'hono/compress'
 import { z } from 'zod'
 import type { Episode } from '../shared/episodes'
 import { isAnimeSeries } from './anime-lists'
@@ -85,7 +86,9 @@ import { TESTED_SERVICES } from '../shared/settings'
 import type { MissingSetting } from '../shared/settings'
 import { getMissingSettingError } from './config'
 import { getRequestAddress, savePageAddress } from './notifications'
+import type { NewerRelease } from './release-check'
 import { buildSettingsAnswer, buildTestConfig, saveSettings } from './settings'
+import { version } from '../../package.json'
 import type { SettingsRuntime } from './settings'
 import { buildStateAnswer, getSeriesIdsToRead } from './state'
 import type { NyaaSourceAnswer, StateAnswer } from './state'
@@ -121,6 +124,10 @@ type AppParts = {
   settings?: SettingsRuntime
   /** Normalized by readConfig. A request whose Host header names no entry is refused. An empty list accepts every host. */
   allowedHosts?: string[]
+  /** Names the built page. The state answer carries it, so that an open page can tell that the server has a newer page. */
+  buildId?: string
+  /** The newest release that is newer than the running version, or null. */
+  getNewerRelease?: () => NewerRelease | null
 }
 
 /**
@@ -200,7 +207,7 @@ function getTypedSecrets(body: unknown): string[] {
 }
 
 export function createApp(parts: AppParts) {
-  const { db, services, checkIntervalMinutes, missingSettings = [], allowedHosts = [] } = parts
+  const { db, services, checkIntervalMinutes, missingSettings = [], allowedHosts = [], buildId = '', getNewerRelease = () => null } = parts
   const isMissing = (name: MissingSetting['name']) => missingSettings.some((setting) => setting.name === name)
   const { log, secrets, sonarr, radarr, qbittorrent, runLocked } = services
   // Only the state route, the library routes and the lookup reuse the answers of Sonarr and Radarr.
@@ -364,6 +371,7 @@ export function createApp(parts: AppParts) {
 
   // The typed client of the page sees only the routes of this one chain.
   const app = new Hono()
+    .use(compress())
     .use(async (c, next) => {
       // The health check of the container calls the address inside, so it has any Host header.
       if (allowedHosts.length === 0 || c.req.path === '/health') return next()
@@ -463,7 +471,7 @@ export function createApp(parts: AppParts) {
         jellyfinProblem: services.jellyfin.getProblem(),
         missingSettings,
       })
-      return c.json(answer, 200)
+      return c.json({ ...answer, buildId, version, newerRelease: getNewerRelease() }, 200)
     })
     .get('/api/image/series/:id/:kind', validateImageParameters, (c) => {
       const { id, kind } = c.req.valid('param')

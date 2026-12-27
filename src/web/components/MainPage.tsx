@@ -10,6 +10,8 @@ import { getAnswerWithoutHiddenItems } from '../removals'
 import type { HiddenItems } from '../removals'
 import { getFilterCounts, sortByState } from '../series-states'
 import type { Filter, Jump, MovieJump } from '../series-states'
+import { isBannerShown } from '../install'
+import type { InstallState } from '../install'
 import type { Theme } from '../theme'
 import { Banner } from './Banner'
 import { Card } from './Card'
@@ -20,6 +22,7 @@ import { EmptyState } from './EmptyState'
 import { FilterBar } from './FilterBar'
 import { FollowedMovieCard } from './FollowedMovieCard'
 import { FollowedSeriesList } from './FollowedSeriesList'
+import { InstallDialog } from './InstallDialog'
 import { JellyfinInfoDialog } from './JellyfinInfoDialog'
 import { Legend } from './Legend'
 import { LoadFailure } from './LoadFailure'
@@ -64,6 +67,12 @@ type MainPageProps = {
   /** The owner dismissed the banner for a missing Jellyfin key in this browser. */
   isJellyfinKeyBannerDismissed: boolean
   onDismissJellyfinKeyBanner: () => void
+  /** The version whose release banner the owner hid in this browser. */
+  hiddenReleaseVersion: string | null
+  onHideReleaseBanner: (version: string) => void
+  install: InstallState
+  onHideInstallBanner: () => void
+  onPromptInstall: () => Promise<boolean>
   /** The followed series and the sources that a removal hides. */
   hiddenItems: HiddenItems
   /** The source whose row returned after 'Undo'. Each 'Undo' gives a new object. */
@@ -117,7 +126,10 @@ export function MainPage(props: MainPageProps) {
   // While a setting is missing, the service reads no recycle bin path, and the banner for it would repeat the cause.
   const recycleBinBanner = state === null || missingSettings.length > 0 ? null : getRecycleBinBanner(state.librariesWithoutRecycleBin)
   const jellyfinBanner = state === null ? null : getJellyfinBanner(state.jellyfinProblem)
+  const newerRelease = state?.newerRelease ?? null
+  const isReleaseBannerShown = newerRelease !== null && newerRelease.version !== props.hiddenReleaseVersion
   const [isJellyfinInfoOpen, setIsJellyfinInfoOpen] = useState(false)
+  const [isInstallOpen, setIsInstallOpen] = useState(false)
   const cards = sortByState(followedSeries, state?.jobs ?? [])
 
   usePaletteShortcuts(props.onOpenPalette)
@@ -164,6 +176,39 @@ export function MainPage(props: MainPageProps) {
       <main ref={mainRef} className="main-page" tabIndex={-1} {...focusHandlers}>
         <ConnectionBanner message={hasFailed && hasAnswer ? errorText : null} />
         <MissingSettingsBanner settings={missingSettings} onContinueSetup={props.onContinueSetup} />
+        {isReleaseBannerShown && (
+          <Banner
+            tone="info"
+            icon="download"
+            title={`Ongoarr ${newerRelease.version} is available.`}
+            link={{ label: 'Release notes', href: newerRelease.url }}
+            role="note"
+            isExpanded={false}
+            onDismiss={() => props.onHideReleaseBanner(newerRelease.version)}
+            onToggle={() => {}}
+          />
+        )}
+        {!isReleaseBannerShown && isBannerShown(props.install) && (
+          <Banner
+            tone="info"
+            icon="download"
+            title="Ongoarr can run as an app on this device."
+            actions={[
+              {
+                label: 'How to install',
+                size: 40,
+                onClick: () => {
+                  props.onHideInstallBanner()
+                  setIsInstallOpen(true)
+                },
+              },
+            ]}
+            role="note"
+            isExpanded={false}
+            onDismiss={props.onHideInstallBanner}
+            onToggle={() => {}}
+          />
+        )}
         {props.currentPage !== 'onAir' ? (
           props.children
         ) : isFirstLoadFailed ? (
@@ -329,6 +374,12 @@ export function MainPage(props: MainPageProps) {
           setIsJellyfinInfoOpen(false)
           props.onOpenSettings()
         }}
+      />
+      <InstallDialog
+        isOpen={isInstallOpen}
+        install={props.install}
+        onClose={() => setIsInstallOpen(false)}
+        onPrompt={props.onPromptInstall}
       />
       <ToastStack toasts={toasts} onDismiss={props.onDismissToast} />
       <DropOverlay isVisible={props.isFileOverWindow} />

@@ -9,6 +9,7 @@ export const client = hc<AppType>('/')
 export type { EpisodeStatus } from '../shared/episodes'
 
 export type StateAnswer = InferResponseType<typeof client.api.state.$get, 200>
+export type NewerRelease = NonNullable<StateAnswer['newerRelease']>
 export type FollowedSeries = StateAnswer['followedSeries'][number]
 export type Source = FollowedSeries['sources'][number]
 export type Candidate = FollowedSeries['candidates'][number]

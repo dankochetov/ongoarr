@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { loadIsJellyfinKeyBannerDismissed, saveJellyfinKeyBannerDismissed } from './banner-choice'
+import { loadHiddenReleaseVersion, loadIsJellyfinKeyBannerDismissed, saveHiddenReleaseVersion, saveJellyfinKeyBannerDismissed } from './banner-choice'
 
 function createStorage(values: Record<string, string> = {}) {
   return {
@@ -39,4 +39,24 @@ test('a blocked storage does not fail the page and keeps the banner visible', ()
       throw new Error('The access to the storage is denied.')
     }),
   ).toBe(false)
+})
+
+test('a new browser has hidden no release banner', () => {
+  expect(loadHiddenReleaseVersion(() => createStorage())).toBeNull()
+})
+
+test('a hidden release banner is stored under its version, and a later version replaces it', () => {
+  const storage = createStorage()
+
+  saveHiddenReleaseVersion(() => storage, '0.1.3')
+  expect(loadHiddenReleaseVersion(() => storage)).toBe('0.1.3')
+  expect(storage.getItem('ongoarr.releaseBannerHidden')).toBe('0.1.3')
+
+  saveHiddenReleaseVersion(() => storage, '0.1.4')
+  expect(loadHiddenReleaseVersion(() => storage)).toBe('0.1.4')
+})
+
+test('a blocked storage does not fail the release banner', () => {
+  expect(() => saveHiddenReleaseVersion(() => BLOCKED_STORAGE, '0.1.3')).not.toThrow()
+  expect(loadHiddenReleaseVersion(() => BLOCKED_STORAGE)).toBeNull()
 })

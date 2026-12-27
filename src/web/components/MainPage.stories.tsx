@@ -7,6 +7,7 @@ import { NO_TORRENT_LIST, buildPaletteRows, getChipText, getPaletteTarget } from
 import type { PaletteState } from '../palette'
 import { buildRemovalToast, getHiddenItems } from '../removals'
 import type { SeriesRemovalTarget } from '../removals'
+import type { InstallState } from '../install'
 import { getRequestErrorText } from '../request-errors'
 import { applyJump } from '../series-states'
 import type { PageView } from '../series-states'
@@ -38,6 +39,9 @@ import { CommandPalette } from './CommandPalette'
 import { Dialog } from './Dialog'
 import { MainPage } from './MainPage'
 
+/** The page runs as an installed app, so it shows no install entry and no install banner. */
+const INSTALLED_APP: InstallState = { device: 'other', isInstalled: true, isSecureContext: true, canPrompt: false, isBannerHidden: false }
+
 const NO_ANSWER_TEXT = 'The service did not answer. Check that Ongoarr is running, then try again.'
 
 /** Holds the filter, the last jump, the hidden items and the landing cells like the root component of the page. */
@@ -46,6 +50,8 @@ function MainPageStory(props: ComponentProps<typeof MainPage>) {
   const [movieJump, setMovieJump] = useState(props.movieJump)
   const [hiddenItems, setHiddenItems] = useState(props.hiddenItems)
   const [isKeyBannerDismissed, setIsKeyBannerDismissed] = useState(props.isJellyfinKeyBannerDismissed)
+  const [hiddenReleaseVersion, setHiddenReleaseVersion] = useState(props.hiddenReleaseVersion)
+  const [isInstallBannerHidden, setIsInstallBannerHidden] = useState(props.install.isBannerHidden)
   const [importedCellKeys, setImportedCellKeys] = useState(props.importedCellKeys ?? new Set<string>())
   const { state } = props
   return (
@@ -67,6 +73,16 @@ function MainPageStory(props: ComponentProps<typeof MainPage>) {
       onDismissJellyfinKeyBanner={() => {
         props.onDismissJellyfinKeyBanner()
         setIsKeyBannerDismissed(true)
+      }}
+      hiddenReleaseVersion={hiddenReleaseVersion}
+      onHideReleaseBanner={(version) => {
+        props.onHideReleaseBanner(version)
+        setHiddenReleaseVersion(version)
+      }}
+      install={{ ...props.install, isBannerHidden: isInstallBannerHidden }}
+      onHideInstallBanner={() => {
+        props.onHideInstallBanner()
+        setIsInstallBannerHidden(true)
       }}
       importedCellKeys={importedCellKeys}
       onLandingEnd={(cellKey) => {
@@ -120,6 +136,11 @@ const meta = {
     hiddenItems: getHiddenItems([], 0),
     isJellyfinKeyBannerDismissed: false,
     onDismissJellyfinKeyBanner: fn(),
+    hiddenReleaseVersion: null,
+    onHideReleaseBanner: fn(),
+    install: INSTALLED_APP,
+    onHideInstallBanner: fn(),
+    onPromptInstall: fn(async () => true),
     restoredSource: null,
     // No story sends a request, so every poster is the invented image.
     getPosterUrl: () => POSTER_URL,
@@ -1882,5 +1903,188 @@ export const NoFollowedMovie: Story = {
   play: async ({ canvas }) => {
     const movies = canvas.getByRole('region', { name: 'Followed movies' })
     await expect(within(movies).getByRole('heading', { name: 'No followed movies' })).toBeVisible()
+  },
+}
+
+const IPHONE_VISIT: InstallState = { device: 'ios', isInstalled: false, isSecureContext: true, canPrompt: false, isBannerHidden: false }
+const INSTALL_BANNER_TITLE = 'Ongoarr can run as an app on this device.'
+
+function getInstallBanner(canvas: StoryCanvas): HTMLElement {
+  return canvas.getByText(INSTALL_BANNER_TITLE).closest<HTMLElement>('[role="note"]')!
+}
+
+export const FirstVisitFromAnIPhoneShowsTheInstallBanner: Story = {
+  args: { install: IPHONE_VISIT },
+  play: async ({ canvas, globals }) => {
+    const banner = getInstallBanner(canvas)
+    await expect(banner).toBeVisible()
+    await expect(within(banner).getByRole('button', { name: 'How to install' }).getBoundingClientRect().height).toBeGreaterThanOrEqual(40)
+    await expect(within(banner).getByRole('button', { name: 'Dismiss' }).getBoundingClientRect().height).toBeGreaterThanOrEqual(40)
+    if (globals.theme === 'dark') {
+      await expect(getComputedStyle(banner).backgroundColor).toBe(DARK_COLORS.downloadingTint)
+      await expect(getComputedStyle(banner.querySelector('.icon')!).color).toBe(DARK_COLORS.downloading)
+    }
+  },
+}
+
+export const InstallBannerInTheLightTheme: Story = {
+  ...FirstVisitFromAnIPhoneShowsTheInstallBanner,
+  globals: { theme: 'light', viewport: { value: 'width1440', isRotated: false } },
+}
+
+export const InstallBannerWrapsOnTheNarrowestPhone: Story = {
+  args: { install: IPHONE_VISIT },
+  globals: { viewport: { value: 'width320', isRotated: false } },
+  play: async ({ canvas }) => {
+    const banner = getInstallBanner(canvas)
+    await expect(banner.getBoundingClientRect().left).toBeGreaterThanOrEqual(0)
+    await expect(banner.getBoundingClientRect().right).toBeLessThanOrEqual(window.innerWidth)
+    await expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth)
+    // The title needs more than one line at this width.
+    await expect(canvas.getByText(INSTALL_BANNER_TITLE).getBoundingClientRect().height).toBeGreaterThan(24)
+    await expect(within(banner).getByRole('button', { name: 'How to install' }).getBoundingClientRect().right).toBeLessThanOrEqual(window.innerWidth)
+  },
+}
+
+export const ClosingTheInstallBannerHidesItForGood: Story = {
+  args: { install: IPHONE_VISIT },
+  play: async ({ canvas, userEvent, args }) => {
+    const user = await getUser(userEvent)
+    await user.click(within(getInstallBanner(canvas)).getByRole('button', { name: 'Dismiss' }))
+
+    await expect(args.onHideInstallBanner).toHaveBeenCalledTimes(1)
+    await waitFor(() => expect(canvas.queryByText(INSTALL_BANNER_TITLE)).toBeNull())
+    await expect(canvas.queryByRole('dialog', { name: 'Install as app' })).toBeNull()
+  },
+}
+
+export const HowToInstallOpensTheStepsAndHidesTheBanner: Story = {
+  args: { install: IPHONE_VISIT },
+  play: async ({ canvas, userEvent, args }) => {
+    const user = await getUser(userEvent)
+    await user.click(within(getInstallBanner(canvas)).getByRole('button', { name: 'How to install' }))
+
+    const dialog = within(await findOpenDialog(canvas, 'Install as app'))
+    await expect(dialog.getAllByRole('listitem')).toHaveLength(3)
+    await expect(args.onHideInstallBanner).toHaveBeenCalledTimes(1)
+    await expect(canvas.queryByText(INSTALL_BANNER_TITLE)).toBeNull()
+
+    await user.keyboard('{Escape}')
+
+    // The button of the banner is gone, so the focus goes to the command field.
+    await waitFor(() => expect(canvas.queryByRole('dialog', { name: 'Install as app' })).toBeNull())
+    await waitFor(() => expect(canvas.getByRole('button', { name: /^Paste a link/ })).toHaveFocus())
+  },
+}
+
+export const AlreadyHiddenInstallBannerStaysHidden: Story = {
+  args: { install: { ...IPHONE_VISIT, isBannerHidden: true } },
+  play: async ({ canvas }) => {
+    await expect(canvas.queryByText(INSTALL_BANNER_TITLE)).toBeNull()
+  },
+}
+
+export const NoInstallBannerOnAComputer: Story = {
+  args: { install: { ...IPHONE_VISIT, device: 'other' } },
+  play: async ({ canvas }) => {
+    await expect(canvas.queryByText(INSTALL_BANNER_TITLE)).toBeNull()
+  },
+}
+
+export const NoInstallBannerInTheInstalledApp: Story = {
+  args: { install: { ...IPHONE_VISIT, isInstalled: true } },
+  play: async ({ canvas, userEvent, args }) => {
+    await expect(canvas.queryByText(INSTALL_BANNER_TITLE)).toBeNull()
+    const user = await getUser(userEvent)
+
+    await user.click(canvas.getByRole('button', { name: 'Settings' }))
+
+    await expect(args.onOpenSettings).toHaveBeenCalledTimes(1)
+  },
+}
+
+export const TheInstallButtonStartsTheInstallOfTheBrowserAndClosesTheSteps: Story = {
+  args: { install: { ...IPHONE_VISIT, device: 'android', canPrompt: true } },
+  play: async ({ canvas, userEvent, args }) => {
+    const user = await getUser(userEvent)
+    await user.click(within(getInstallBanner(canvas)).getByRole('button', { name: 'How to install' }))
+
+    await user.click(within(await findOpenDialog(canvas, 'Install as app')).getByRole('button', { name: 'Install' }))
+
+    await expect(args.onPromptInstall).toHaveBeenCalledTimes(1)
+    await waitFor(() => expect(canvas.queryByRole('dialog', { name: 'Install as app' })).toBeNull())
+  },
+}
+
+const NEWER_RELEASE = { version: '0.1.3', url: 'https://github.com/dankochetov/ongoarr/releases/tag/v0.1.3' }
+const RELEASE_BANNER_TITLE = 'Ongoarr 0.1.3 is available.'
+
+function getReleaseBanner(canvas: StoryCanvas): HTMLElement {
+  return canvas.getByText(RELEASE_BANNER_TITLE).closest<HTMLElement>('[role="note"]')!
+}
+
+export const ANewerReleaseShowsTheReleaseBanner: Story = {
+  args: { state: { ...STATE_ANSWER, newerRelease: NEWER_RELEASE } },
+  play: async ({ canvas }) => {
+    const banner = getReleaseBanner(canvas)
+    await expect(banner).toBeVisible()
+    const link = within(banner).getByRole('link', { name: 'Release notes' })
+    await expect(link).toHaveAttribute('href', NEWER_RELEASE.url)
+    await expect(link).toHaveAttribute('target', '_blank')
+    await expect(link).toHaveAttribute('rel', 'noreferrer')
+    await expect(within(banner).getByRole('button', { name: 'Dismiss' })).toBeVisible()
+  },
+}
+
+export const NoNewerReleaseShowsNoReleaseBanner: Story = {
+  play: async ({ canvas }) => {
+    await expect(canvas.queryByText(/is available\./)).toBeNull()
+  },
+}
+
+export const HidingTheReleaseBannerStoresItsVersion: Story = {
+  args: { state: { ...STATE_ANSWER, newerRelease: NEWER_RELEASE } },
+  play: async ({ canvas, userEvent, args }) => {
+    const user = await getUser(userEvent)
+    await user.click(within(getReleaseBanner(canvas)).getByRole('button', { name: 'Dismiss' }))
+
+    await expect(args.onHideReleaseBanner).toHaveBeenCalledTimes(1)
+    await expect(args.onHideReleaseBanner).toHaveBeenCalledWith('0.1.3')
+    await waitFor(() => expect(canvas.queryByText(RELEASE_BANNER_TITLE)).toBeNull())
+  },
+}
+
+export const AHiddenReleaseStaysHidden: Story = {
+  args: { state: { ...STATE_ANSWER, newerRelease: NEWER_RELEASE }, hiddenReleaseVersion: '0.1.3' },
+  play: async ({ canvas }) => {
+    await expect(canvas.queryByText(RELEASE_BANNER_TITLE)).toBeNull()
+  },
+}
+
+export const ADifferentReleaseShowsTheBannerAgain: Story = {
+  args: {
+    state: { ...STATE_ANSWER, newerRelease: { ...NEWER_RELEASE, version: '0.1.4' } },
+    hiddenReleaseVersion: '0.1.3',
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText('Ongoarr 0.1.4 is available.')).toBeVisible()
+  },
+}
+
+export const TheReleaseBannerReplacesTheInstallBanner: Story = {
+  args: { state: { ...STATE_ANSWER, newerRelease: NEWER_RELEASE }, install: IPHONE_VISIT },
+  play: async ({ canvas }) => {
+    await expect(getReleaseBanner(canvas)).toBeVisible()
+    await expect(canvas.queryByText(INSTALL_BANNER_TITLE)).toBeNull()
+  },
+}
+
+export const ReleaseBannerWrapsOnTheNarrowestPhone: Story = {
+  ...ANewerReleaseShowsTheReleaseBanner,
+  globals: { viewport: { value: 'width320', isRotated: false } },
+  play: async ({ canvas }) => {
+    const banner = getReleaseBanner(canvas)
+    await expect(banner.getBoundingClientRect().right).toBeLessThanOrEqual(window.innerWidth)
+    await expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth)
   },
 }

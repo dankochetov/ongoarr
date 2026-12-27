@@ -16,7 +16,9 @@ function copyThroughTextField(text: string): boolean {
   // A fixed place keeps the page from scrolling to the field.
   field.style.position = 'fixed'
   field.style.opacity = '0'
-  document.body.append(field)
+  // Everything outside an open modal dialog is inert, so the field goes inside the dialog that holds the focus.
+  const parent = document.activeElement?.closest('dialog') ?? document.body
+  parent.append(field)
   field.focus({ preventScroll: true })
   field.select()
   // Safari on a phone selects nothing with select() alone.

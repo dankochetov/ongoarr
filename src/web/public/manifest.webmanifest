@@ -1,6 +1,7 @@
 {
   "name": "Ongoarr",
   "short_name": "Ongoarr",
+  "id": "/",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#0b0d10",

@@ -30,6 +30,7 @@ const SWITCH_HELP: Record<string, string> = {
   NOTIFY_FAILED_JOBS: 'Sends a message when a job fails.',
   NOTIFY_NEW_CANDIDATES: 'Sends one message for a series or a movie when a round finds new candidates for it.',
   NOTIFY_STALLED_SERIES: 'Sends a message when a followed series becomes stalled.',
+  CHECK_FOR_UPDATES: 'Asks GitHub one time per day whether a newer version of Ongoarr exists.',
 }
 
 const NOT_SET_TEXT = 'Not set'

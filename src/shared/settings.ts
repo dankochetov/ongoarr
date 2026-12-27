@@ -1,6 +1,6 @@
 export const PROVIDER_NAMES = ['rutracker', 'kinozal', 'nyaa'] as const
 
-export type SettingGroup = 'sonarr' | 'radarr' | 'qbittorrent' | 'jellyfin' | 'jackett' | 'checks' | 'notifications' | 'readOnly'
+export type SettingGroup = 'sonarr' | 'radarr' | 'qbittorrent' | 'jellyfin' | 'jackett' | 'checks' | 'notifications' | 'updates' | 'readOnly'
 
 /** An empty choice means the only root folder or quality profile that the service has. */
 export type SettingKind = 'text' | 'url' | 'secret' | 'choice' | 'list' | 'minutes' | 'switch' | 'readOnly'
@@ -22,6 +22,7 @@ export const SETTING_GROUP_TITLES: Record<SettingGroup, string> = {
   jackett: 'Jackett and providers',
   checks: 'Checks',
   notifications: 'Notifications',
+  updates: 'Updates',
   readOnly: 'Read-only values',
 }
 
@@ -54,6 +55,7 @@ export const SETTINGS = [
   { name: 'NOTIFY_NEW_CANDIDATES', group: 'notifications', label: 'New candidates', kind: 'switch', default: 'false' },
   { name: 'NOTIFY_STALLED_SERIES', group: 'notifications', label: 'Stalled series', kind: 'switch', default: 'false' },
   { name: 'PAGE_URL', group: 'notifications', label: 'Address of this page', kind: 'text', default: '' },
+  { name: 'CHECK_FOR_UPDATES', group: 'updates', label: 'Check for updates', kind: 'switch', default: 'true' },
   { name: 'PORT', group: 'readOnly', label: 'Port', kind: 'readOnly', default: '8080' },
   { name: 'DB_PATH', group: 'readOnly', label: 'Database path', kind: 'readOnly', default: '/data/ongoarr.db' },
   { name: 'ALLOWED_HOSTS', group: 'readOnly', label: 'Allowed hosts', kind: 'readOnly', default: '' },

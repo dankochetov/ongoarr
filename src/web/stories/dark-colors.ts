@@ -16,6 +16,7 @@ export const DARK_COLORS = {
   missing: 'rgb(255, 116, 102)',
   missingTint: 'rgb(52, 23, 26)',
   downloading: 'rgb(108, 178, 255)',
+  downloadingTint: 'rgb(20, 37, 59)',
   warning: 'rgb(255, 181, 71)',
   warningTint: 'rgb(46, 35, 18)',
   /** The good tone on the inverse surface of a toast. */

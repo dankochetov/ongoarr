@@ -61,6 +61,22 @@ such as `sonarr` does not resolve. Use the address of the computer and the publi
 To use another port, create a file `.env` next to `compose.yml` with the line `PORT=9090`, and run
 `docker compose up -d` again.
 
+## Use Ongoarr as an app on a phone
+
+Ongoarr can run as an app on the home screen of a phone, without the bars of the browser. 'Settings' (the gear in the top bar) has
+the button 'Install as app' with the steps for your device.
+
+- **iPhone and iPad:** open the page in Safari. Tap the Share button in the bar of Safari, tap 'Add to Home Screen', then
+  tap 'Add'.
+- **Android:** open the page in Chrome. Tap 'Install' in the modal, or open the menu of the browser (three dots) and tap
+  'Install app' or 'Add to Home screen'.
+
+Chrome on Android installs the app only from an HTTPS address. Over HTTP it adds only a shortcut. Other browsers on an
+iPhone or an iPad cannot install the app, so open the page in Safari there.
+
+The app loads its files from the server every time. Without a connection it shows a page that says Ongoarr is not reachable,
+with the button 'Try again'. After you update the server, an open page reloads by itself.
+
 ## The shared download path
 
 qBittorrent, Sonarr and Radarr must see the download folder under the same path. Ongoarr takes the path from
@@ -152,6 +168,21 @@ The line `image: ghcr.io/dankochetov/ongoarr:0.1` follows the versions 0.1.x. Ea
 `docker compose pull`. Use `ghcr.io/dankochetov/ongoarr:0.1.0` to stay on exactly one version. A new minor version,
 such as 0.2, needs a change of the tag by hand. The tag `latest` follows every release.
 
+### Update notice
+
+Once a day Ongoarr asks GitHub for the latest release. When a newer version exists, the main page shows a banner with a
+link to the release notes, and 'Settings' shows the same notice with the update command. Ongoarr does not update
+itself. It has no access to Docker, so you run the update command yourself.
+
+The image tag `0.1` follows the patch versions only. When the newer release has another major or minor number, for
+example 0.2, change the image tag in `compose.yml` to that number first. 'Settings' then shows this step before the
+command. A patch release needs no change of the tag.
+
+For automatic updates of the container, you can run Watchtower or a similar tool next to Ongoarr.
+It pulls the new image and restarts the container. It needs access to the Docker socket, which gives it full control of
+the Docker host. Make backups on your own schedule, because an automatic
+update does not wait for a backup.
+
 ## Outside services
 
 Ongoarr sends requests to these services. The page in your browser loads nothing from another host: the fonts are part
@@ -166,11 +197,14 @@ of the page, and the posters come through Ongoarr from Sonarr and Radarr.
 6. `shikimori.io`: the Russian title of an anime, which Ongoarr adds to the search titles.
 7. `raw.githubusercontent.com`: the anime id lists of Fribb and Anime-Lists, one time each day. They map an anime season
    to its AniDB, MAL and TVDB ids.
-8. `api.telegram.org`: messages, only when you turn on Telegram.
-9. The host of a link that you paste: Ongoarr downloads a .torrent link that has no topic directly. A magnet link
+8. `api.github.com`: one request each day for the latest release of Ongoarr. The request carries no version and no data
+   about your installation, and the answer only shows a hint that a newer version exists. The switch `CHECK_FOR_UPDATES`
+   ('Check for updates' in 'Settings') turns it off. A saved value of `false` stops the requests at once.
+9. `api.telegram.org`: messages, only when you turn on Telegram.
+10. The host of a link that you paste: Ongoarr downloads a .torrent link that has no topic directly. A magnet link
    goes to qBittorrent, which contacts the swarm.
 
-The requests to services 3 to 7 come from the computer that runs Ongoarr, so these hosts see its address. They carry
+The requests to services 3 to 8 come from the computer that runs Ongoarr, so these hosts see its address. They carry
 the User-Agent `ongoarr`. The code has no other outside request and sends no usage data.
 
 ## Limits

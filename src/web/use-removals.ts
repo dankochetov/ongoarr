@@ -122,6 +122,7 @@ export function useRemovals({ answer, answerNumber, ...parts }: RemovalParts) {
     hiddenItems,
     shownSeries,
     restoredSource,
+    hasWaitingRemovals: removals.some((removal) => !removal.isSent),
     getShownAnswer,
 
     /** Hides the item and offers 'Undo'. The request waits for the end of the Undo time. */

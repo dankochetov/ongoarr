@@ -49,6 +49,7 @@ const CONFIG_KEYS: Record<SettingName, keyof Config> = {
   NOTIFY_NEW_CANDIDATES: 'notifyNewCandidates',
   NOTIFY_STALLED_SERIES: 'notifyStalledSeries',
   PAGE_URL: 'pageUrl',
+  CHECK_FOR_UPDATES: 'isUpdateCheckOn',
   PORT: 'port',
   DB_PATH: 'dbPath',
   ALLOWED_HOSTS: 'allowedHosts',
